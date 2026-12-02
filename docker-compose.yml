@@ -5,7 +5,8 @@ services:
       dockerfile: docker/Dockerfile
     image: aws-network-visualizer:dev
     ports:
-      - "8080:8080"
+      # Localhost only. To expose on your network, change to "8080:8080".
+      - "127.0.0.1:8080:8080"
     read_only: true
     tmpfs:
       - /tmp
