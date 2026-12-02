@@ -2,7 +2,35 @@
 
 Newest entry first. To add one: insert it directly under this note, above the current newest entry, number it one higher, and end it with a line containing only `---`. The baseline (checkpoints 1-3: goal, rules, layout) is at the bottom.
 
-Last updated: 2026-11-21
+Last updated: 2026-12-02
+
+---
+
+# Checkpoint 29 (2026-12-02) - build script merged (PR #9), tag v0.0.1-dev.3 and releases
+
+## Repo state (GitHub)
+- main = 558b083 "Chore(deps): refresh lockfile to clear npm audit findings (#12)", merged by the user after the tag (lockfile-only change). Before it: d274614 "Add docker/build-image.sh ... (#9)"; script is mode 100755.
+- Tags (all annotated, never move or delete): v0.0.1-dev.1 (6c16221), v0.0.1-dev.2 (79cdc58), v0.0.1-dev.3 (d274614, confirmed on the remote with git ls-remote; now 1 commit behind main, which is fine).
+- v0.0.1-dev.2 was tagged before the script was merged, so its tag message wrongly lists it. v0.0.1-dev.3 is the first snapshot that contains the script and says so.
+
+## Verified (fresh clones in a sandbox, d274614 and 558b083)
+- Both: 103 test files / 1519 tests pass; tsc -b exit 0; npm run build OK; sh -n docker/build-image.sh OK.
+- 558b083: npm audit 0 vulnerabilities (all deps and production-only); built bundle fingerprint identical to d274614 (0559d9c605d8cec2), so the shipped app is unchanged by the lockfile refresh.
+- Not confirmed: that GitHub Dependabot alert #12 shows as closed (page not readable from the sandbox).
+- build-image.sh --dry-run --run prints the expected test, build (:dev plus commit tag) and hardened run commands (--read-only, tmpfs /tmp, cap-drop ALL, no-new-privileges, 127.0.0.1 bind).
+- NOT run against a live engine (Docker not running on the user's machine); Podman and nerdctl are dry-run tested only.
+
+## Releases (done by the user in the GitHub UI)
+- v0.0.1-dev.3 release: pre-release, notes generated from v0.0.1-dev.2, short summary added at the top.
+- v0.0.1-dev.2 release: note added that the script is not in that tag; keep as pre-release.
+- Release pages cannot be read from the sandbox, so the final state is unconfirmed until the user pastes a screenshot or URL.
+
+## Open items (carry forward)
+1. Confirm both release pages (pre-release badge, notes, no "=agent" typo) and that Dependabot alert #12 is closed.
+2. Follow-ups to #12: .github/dependabot.yml (grouped weekly dev updates) and a CI gate on production-dependency audit findings.
+3. GitHub Actions: A+B workflow with CI badge (own PR), then headless-browser smoke test (own PR); decide on branch protection and GHCR publishing; add the Release badge.
+4. Housekeeping: bind docker-compose.yml to 127.0.0.1; delete superseded images and about 8 merged local branches (list first); flaky-test follow-up (export-report-gateways); optional: remove the "# syntax=" line from docker/Dockerfile.
+5. Features: SSO sign-in fix, banner step 2 (skip regions blocked by an organization policy), VPC fetchers filling the NetworkModel, topology map, security posture rules, reachability trace.
 
 ---
 
