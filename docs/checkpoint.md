@@ -17,6 +17,8 @@ Last updated: 2026-12-05
 - Spoke-account enrichment follows the same scanned regions.
 - Access-key sign-in now has a Region box (default DEFAULT_REGION); it was fixed to us-east-1 before. The region list moved to `app/src/utils/aws-regions.ts` and gained newer regions (ap-southeast-3 and others).
 - New env: SCAN_SCOPE (selected|all, default selected), SCAN_REGIONS (default picks, comma or space separated), SCAN_SCOPE_LOCKED (true = chip read-only). README and docker-compose.yml updated.
+- Follow-up after the user tried it: the sign-in Region boxes (access key and Identity Center) are now a compact field that opens a search box over a short scrollable list (`app/src/components/RegionSelect.tsx`, no new dependency); the top-bar picker got the same search. Rows show the code and AWS's location name, so typing a city (e.g. jakarta) works.
+- Region list checked against the AWS docs "AWS Regions" and "AWS Region billing codes" pages on 2026-12-05: 34 commercial regions. Added ap-east-2 (Taipei) and ap-southeast-6 (New Zealand); nothing removed. ap-southeast-7 is real (Thailand, launched 2025-01-07, opt-in).
 - New code: `app/src/api/region-scope.ts` (pure planner), `app/src/utils/scan-scope.ts` (preference in localStorage, same pattern as dx-preference), `app/src/components/RegionScopePicker.tsx`.
 
 ## Verified

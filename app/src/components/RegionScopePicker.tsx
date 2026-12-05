@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTopologyStore } from '../store/topology-store';
 import { useIsLight } from '../hooks/useTheme';
 import { config } from '../utils/config';
-import { AWS_REGIONS } from '../utils/aws-regions';
+import { AWS_REGION_CODES, filterRegions } from '../utils/aws-regions';
 import { describeScanScope, prefRegions, setScanScope, useScanScope, type ScanMode } from '../utils/scan-scope';
 
 /**
@@ -22,6 +22,7 @@ export function RegionScopePicker({ onRefresh }: { onRefresh: () => void }) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<ScanMode>(pref.mode);
   const [picked, setPicked] = useState<string[]>([]);
+  const [query, setQuery] = useState('');
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export function RegionScopePicker({ onRefresh }: { onRefresh: () => void }) {
   const unscanned = topologyData?.scanScope?.unscanned ?? [];
   const chip = describeScanScope(pref.mode, regions, unscanned, locked);
   // Picked and not-scanned regions first, so they are visible without scrolling.
-  const options = [...new Set<string>([...regions, ...unscanned, ...AWS_REGIONS])];
+  const options = filterRegions(query, [...new Set<string>([...regions, ...unscanned, ...AWS_REGION_CODES])]);
   const canApply = mode === 'all' || picked.length > 0;
 
   const tones = {
@@ -78,6 +79,7 @@ export function RegionScopePicker({ onRefresh }: { onRefresh: () => void }) {
         onClick={() => {
           setMode(pref.mode);
           setPicked(regions);
+          setQuery('');
           setOpen(!open);
         }}
         className={'px-2 py-1 rounded-lg text-[11px] font-medium transition-colors ' + tones[chip.tone] + (locked ? ' cursor-not-allowed opacity-70' : '')}
@@ -86,7 +88,7 @@ export function RegionScopePicker({ onRefresh }: { onRefresh: () => void }) {
       </button>
 
       {open && (
-        <div role="dialog" aria-label="Scan regions" className={'absolute right-0 top-full mt-1 w-64 rounded-lg border p-3 z-50 text-xs ' + panel}>
+        <div role="dialog" aria-label="Scan regions" className={'absolute right-0 top-full mt-1 w-80 rounded-lg border p-3 z-50 text-xs ' + panel}>
           <fieldset className="space-y-1.5">
             <legend className="font-semibold mb-1">Scan</legend>
             <label className="flex items-center gap-2">
@@ -102,17 +104,29 @@ export function RegionScopePicker({ onRefresh }: { onRefresh: () => void }) {
             </label>
           </fieldset>
 
-          <div
-            className={'mt-2 max-h-56 overflow-y-auto border-t pt-2 space-y-1 ' + (light ? 'border-slate-200' : 'border-slate-700') + (mode === 'all' ? ' opacity-50' : '')}
-          >
-            {options.map((r) => (
-              <label key={r} className="flex items-center gap-2">
-                <input type="checkbox" disabled={mode === 'all'} checked={picked.includes(r)} onChange={() => toggle(r)} />
-                <span className="font-mono">{r}</span>
-                {r === signIn && <span className={muted}>sign-in</span>}
-                {unscanned.includes(r) && !picked.includes(r) && <span className="text-amber-600">not scanned</span>}
-              </label>
-            ))}
+          <div className={'mt-2 border-t pt-2 ' + (light ? 'border-slate-200' : 'border-slate-700') + (mode === 'all' ? ' opacity-50' : '')}>
+            <input
+              type="text"
+              aria-label="Search regions"
+              placeholder="Search code or city"
+              disabled={mode === 'all'}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className={'w-full border rounded-md px-2 py-1 focus:outline-none ' + (light ? 'bg-white border-slate-200' : 'bg-slate-700 border-slate-600')}
+            />
+            <div className="mt-1 max-h-48 overflow-y-auto">
+              {options.length === 0 && <p className={'px-1 py-0.5 ' + muted}>No region matches</p>}
+              {options.map((r) => (
+                <label key={r.code} className="flex items-center gap-1.5 px-1 py-0.5 rounded" title={r.name}>
+                  <input type="checkbox" disabled={mode === 'all'} checked={picked.includes(r.code)} onChange={() => toggle(r.code)} />
+                  <span className="font-mono">{r.code}</span>
+                  <span className={'truncate ' + muted}>{r.name}</span>
+                  {r.code === signIn && <span className={'ml-auto shrink-0 ' + muted}>sign-in</span>}
+                  {unscanned.includes(r.code) && !picked.includes(r.code) && <span className="ml-auto shrink-0 text-amber-600">not scanned</span>}
+                </label>
+              ))}
+            </div>
+            <p className={'mt-1 ' + muted}>{picked.length} selected</p>
           </div>
 
           <div className="mt-3 flex gap-2">
