@@ -20,7 +20,7 @@ A community fork of aws-samples/sample-network-resilience-agent. **Focus: VPC ob
 
 ## Project rules (from the user)
 1. Minimal setup: one `docker run`, no required config.
-2. Keep the image small: static files on nginx-unprivileged alpine (about 62 MB).
+2. Keep the image small: static files on nginx-unprivileged alpine (about 26 MB compressed, 93 MB unpacked, per CI on 2026-12-05).
 3. Publicly known libraries only; avoid new dependencies when a small function will do.
 4. Bedrock chat is optional: off unless BEDROCK_ENABLED=true; lazy-loaded.
 5. Direct Connect is ON by default but best-effort: if unavailable (none, no permission, unreachable) skip it quietly and show VPC resources. A top-bar switch turns it off; DX_ENABLED=false locks it off for the deployment.
@@ -32,8 +32,15 @@ A community fork of aws-samples/sample-network-resilience-agent. **Focus: VPC ob
 - Ask about the end goal and propose a plan before acting.
 - Before any terminal or MCP call: say what runs and the impact. Ask before installs, builds that start containers, deletions, commits, pushes.
 - Checkpoint every 2-4 operations by adding a new entry at the TOP of docs/checkpoint.md (newest first, numbered one higher; see the note at the top of that file).
-- The user runs git commits and pushes unless they explicitly delegate. Branch names: `feat/xxx`.
+- The user runs git commits and pushes unless they explicitly delegate. Branch names: `feat/xxx` (Claude sessions push to `claude/...` branches and open draft PRs; the user merges).
 - Keep answers short and token-efficient.
+
+## Commit and PR convention
+Follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) for every commit message and PR title.
+- Format: `type(scope): description`, lower case, imperative, no full stop. Scope is optional, e.g. `feat(vpc): add subnet fetcher`, `fix(sso): use portal URL for sign-in`, `docs: refresh README`.
+- Types: `feat`, `fix`, `docs`, `test`, `ci`, `build`, `chore`, `refactor`, `perf`.
+- Breaking change: `!` after the type or scope (`feat(config)!: rename SCAN_SCOPE`), or a `BREAKING CHANGE:` footer.
+- PR titles must follow it too: `main` uses squash merges, so the PR title becomes the commit on `main`.
 
 ## Architecture notes
 - Static SPA, no app server. The browser calls AWS with credentials the user enters; nothing is stored server-side. Credentials are never persisted; localStorage holds UI preferences only.
@@ -55,13 +62,14 @@ Route tables (longest prefix), SGs, NACLs, TGW (attachments, route tables, propa
 
 ## Phases and status
 1. Docker image, runtime config, security headers, optional Bedrock, self-hosted fonts, tests: DONE, merged.
-2a-1. Direct Connect best-effort (backend, config, top-bar switch): BUILT, 1400 tests pass, on branch feat/dx-best-effort, not yet committed.
-2a-2. Normalized VPC model + fetchers + synthetic demo dataset: NEXT.
+2a-1. Direct Connect best-effort (backend, config, top-bar switch): DONE, merged (#6).
+2a-2. Normalized VPC model + synthetic demo dataset: DONE (`app/src/vpc/`). VPC fetchers: NEXT.
+Also done: build script (#9), lockfile refresh with 0 npm audit findings (#12), compose bound to 127.0.0.1 (#14), CI (#15), region scope picker (#16).
 2b. VPC topology map (Region > VPC > AZ > subnet, collapsed by default, detail panel).
 2c. Security posture rules + findings panel (open SGs, permissive NACLs, internet-reachable ENIs, blackhole/missing return routes, overlapping CIDRs, flow logs disabled, unused default VPCs).
 2d. Reachability core, then IGW/NAT, endpoints, Network Firewall.
 3. UI/UX settings, reduced motion, optional local cache (IndexedDB behind a CacheStore interface, off by default).
-4. Optional: Flow Logs analysis, scan history (SQLite-wasm), CI (GitHub Actions: test stage, image build, GHCR).
+4. Optional: Flow Logs analysis, scan history (SQLite-wasm), GHCR publishing.
 
 ## Licensing
 Project is Apache-2.0 (see LICENSE, NOTICE). Upstream is MIT-0. Dev-only deps with other licenses must stay in the build stage; the final image holds built static output only.

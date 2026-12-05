@@ -2,13 +2,14 @@
 
 [![Status](https://img.shields.io/badge/Status-Early_development-orange?style=for-the-badge)](#roadmap)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=for-the-badge)](LICENSE)
+[![CI](https://github.com/Dino-s26/aws-network-visualizer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Dino-s26/aws-network-visualizer/actions/workflows/ci.yml)
 
 Interactive AWS network topology viewer: discover your VPC, Transit Gateway, VPN and (optionally) Direct Connect layout, see resilience gaps, and (planned) trace whether traffic can flow from A to B.
 
 > **Status: early development, not for production use yet.**
 > Features, interfaces and the Docker image may change without notice, and there are no versioned releases yet. Forked from [aws-samples/sample-network-resilience-agent](https://github.com/aws-samples/sample-network-resilience-agent).
 >
-> **Works today:** demo scenarios, a live read-only view of your account, the Direct Connect switch, an error banner that groups failures by cause, resizable boxes and collapsible long labels.
+> **Works today:** demo scenarios, a live read-only view of your account, a region picker (scans only the regions you choose, the sign-in region by default), the Direct Connect switch, an error banner that groups failures by cause, resizable boxes and collapsible long labels.
 >
 > **Planned, not built yet:** the VPC topology map, security-posture checks and reachability tracing (see the [roadmap](#roadmap)).
 >
@@ -19,7 +20,12 @@ Interactive AWS network topology viewer: discover your VPC, Transit Gateway, VPN
 docker build -f docker/Dockerfile -t aws-network-visualizer .
 docker run --rm -p 127.0.0.1:8080:8080 aws-network-visualizer
 ```
-Open http://localhost:8080 and choose **Use demo data** or **Connect AWS**. The image is about 62 MB, runs as a non-root user, and needs no configuration.
+Open http://localhost:8080 and choose **Use demo data** or **Connect AWS**. The image is about 26 MB to download (about 93 MB unpacked), runs as a non-root user, and needs no configuration. Port 8080 is bound to localhost only.
+
+With Compose (same hardened settings, also localhost only):
+```
+docker compose up --build
+```
 
 > **About image tags:** there are no releases yet. `aws-network-visualizer` (or `:dev`) is simply what you built last, not a version. Build from a known commit if you need to reproduce a result.
 
@@ -30,7 +36,7 @@ docker run --rm --read-only --tmpfs /tmp --cap-drop ALL \
 ```
 
 ## Build script
-`docker/build-image.sh` does the build for you: it runs the unit tests in a container, builds the image, and with `--run` starts it hardened on `127.0.0.1:8080` and waits until it answers. It works with Docker, Podman or nerdctl (for example Colima), picked with `--engine` or `$CONTAINER_ENGINE`, otherwise the first one found.
+`docker/build-image.sh` does the build for you: it runs lint and the unit tests in a container, builds the image, and with `--run` starts it hardened on `127.0.0.1:8080` and waits until `/healthz` answers. It works with Docker, Podman or nerdctl (for example Colima), picked with `--engine` or `$CONTAINER_ENGINE`, otherwise the first one found.
 ```
 docker/build-image.sh                 # tests, then build
 docker/build-image.sh --run           # ... then start it
@@ -60,9 +66,14 @@ Values are checked and restricted to safe characters when the container starts. 
 
 **Direct Connect is best-effort.** It is on by default. If the account has no Direct Connect, or the credentials lack permission, it is skipped quietly and only VPC resources are shown. The DX switch in the top bar turns it off completely (no Direct Connect API calls, no DX permissions needed). `DX_ENABLED=false` disables it for the whole deployment, and users cannot turn it back on.
 
-**Scans cover the sign-in region only by default.** The region chip in the top bar shows what is scanned. The chip reads `Region: ap-southeast-3`, `Regions: 2` or `Regions: all`. Click it to open "Regions to scan": the "Selected regions" tab shows the picked regions as removable tags plus a search box to add more; the "All regions" tab calls `ec2:DescribeRegions` and sweeps every enabled region, which is how earlier versions worked. "Apply and rescan" saves the choice and rescans. A region-scoped scan never calls `DescribeRegions` and never touches other regions, so an organization with region-deny SCPs gets no errors from them. If a Direct Connect gateway or Cloud WAN links to a region outside the list, the chip says how many were not scanned (for example `+1 not scanned`) and the panel offers to add them. With access keys, the sign-in region is the Region box on the sign-in form (default `DEFAULT_REGION`).
+**Scans cover the sign-in region only by default.** Earlier versions swept every enabled region; set `SCAN_SCOPE=all` (or pick "All regions" once) to keep that. The region chip in the top bar shows what is scanned. The chip reads `Region: ap-southeast-3`, `Regions: 2` or `Regions: all`. Click it to open "Regions to scan": the "Selected regions" tab shows the picked regions as removable tags plus a search box to add more; the "All regions" tab calls `ec2:DescribeRegions` and sweeps every enabled region. "Apply and rescan" saves the choice and rescans. A region-scoped scan never calls `DescribeRegions` and never touches other regions, so an organization with region-deny SCPs gets no errors from them. If a Direct Connect gateway or Cloud WAN links to a region outside the list, the chip says how many were not scanned (for example `+1 not scanned`) and the panel offers to add them. The sign-in region is the Region box on the sign-in form (access keys or IAM Identity Center; default `DEFAULT_REGION`). The region list (34 commercial regions, checked against the AWS docs on 2026-12-05) is searchable by code or city.
 
 **Bedrock chat is off by default.** Turning it on needs Bedrock model access in your AWS account. Use a Bedrock Guardrail for anything beyond local testing.
+
+## AWS permissions
+Everything is read-only. The ready-made policy is [`app/docs/iam-policy.json`](app/docs/iam-policy.json), explained in [`app/docs/SETUP.md`](app/docs/SETUP.md) section 4. Edit its `REPLACE_WITH_SPOKE_ACCOUNT_ID` placeholders, or delete that cross-account statement, before you use it.
+- `ec2:DescribeRegions` is only needed for the "All regions" scope. The default region-scoped scan never calls it.
+- The EC2 network reads (VPCs, Transit Gateway, VPN, peering, route tables) and `sts:GetCallerIdentity` are the core. The rest only feed one feature each: Direct Connect, the maintenance calendar (Health), cost (Cost Explorer, Pricing), chat (Bedrock), the account name and region names.
 
 ## Run from source
 Requires Node.js 22 or newer. From `app/`:
@@ -72,21 +83,25 @@ npm run dev       # dev server on :5173 with demo data
 npm run build     # static bundle in dist/
 npm test          # unit tests
 ```
-To run the full test suite inside a container instead (no local install):
+To run lint and the full test suite inside a container instead (no local install):
 ```
 docker build -f docker/Dockerfile --target test .
 ```
 
+## CI
+Every pull request and push to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `docker/build-image.sh --run` (lint, unit tests, image build, start the container and check `/healthz`), then prints the image size. It uses a read-only token, no secrets and one pinned action. `main` is protected and merges need the `build` check to pass.
+
 ## Security model
 - The app is a static page. AWS API calls are made from your browser using credentials you enter.
 - Credentials are not stored. Use short-lived credentials (SSO or temporary keys) and a read-only IAM role.
+- The published port is bound to `127.0.0.1` in both the run command and `docker-compose.yml`. Change it only if you put the app behind your own access control.
 - The container serves strict security headers, including a Content-Security-Policy. Add HSTS at your TLS terminator.
 - Do not share exported topology snapshots without using the sanitized export.
 
 ## Roadmap
-Item 1 is done; the rest is planned and may change.
-1. **Done:** Docker image, runtime configuration, security headers, optional Bedrock chat, a Direct Connect switch that skips Direct Connect quietly when unavailable, clearer error reporting, resizable boxes
-2. **VPC topology map:** Region > VPC > AZ > subnet, with a detail panel for route tables, security groups and endpoints
+Item 1 is done, item 2 is started, the rest is planned and may change.
+1. **Done:** Docker image, runtime configuration, security headers, optional Bedrock chat, a Direct Connect switch that skips Direct Connect quietly when unavailable, clearer error reporting, resizable boxes, build script, 0 `npm audit` findings, CI, region scope picker
+2. **VPC topology map (started):** the normalized VPC data model and demo data exist (`app/src/vpc/`); the AWS fetchers and the map itself (Region > VPC > AZ > subnet, with a detail panel for route tables, security groups and endpoints) are not built yet
 3. **Security posture checks:** open security groups and NACLs, internet-reachable interfaces, blackhole routes, overlapping CIDRs, unused default VPCs, Flow Logs not enabled
 4. **Static reachability trace (A to B):** route tables, security groups, NACLs, Transit Gateway, peering, VPN, Direct Connect, internet and NAT gateways, VPC endpoints and Network Firewall. Anything that cannot be evaluated statically is reported as inconclusive, not guessed
 5. UI/UX settings, reduced motion, optional local cache and restore-last-view
@@ -95,9 +110,11 @@ Item 1 is done; the rest is planned and may change.
 ## Project layout
 ```
 app/                web application (React, TypeScript, Vite)
-docker/             Dockerfile, nginx config, runtime config script
+app/docs/           setup guide, IAM policy, CloudFront headers policy
+docker/             Dockerfile, nginx config, runtime config script, build-image.sh
 docker-compose.yml  compose equivalent of the run command
-docs/               checkpoint and project notes
+docs/               checkpoint log and project notes (CLAUDE.md)
+.github/workflows/  CI
 references/         optional, git-ignored: clone upstream here to compare
 ```
 
@@ -108,4 +125,4 @@ Based on the work of the authors of aws-samples/sample-network-resilience-agent 
 Apache License 2.0. See `LICENSE`.
 
 ## Contributing
-Issues and pull requests are welcome. Keep changes small, tested and dependency-light.
+Issues and pull requests are welcome. Keep changes small, tested and dependency-light. Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), for example `fix(sso): use portal URL for sign-in` (see `docs/CLAUDE.md`).
