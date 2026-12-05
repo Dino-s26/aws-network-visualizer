@@ -1,0 +1,39 @@
+# Tests, lint, image build and a health check on every PR and push to main.
+# Read-only token, no secrets, one pinned action. Same script as local builds.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Lint + unit tests (Dockerfile test stage), image build, then start it
+      # read-only on 127.0.0.1:8080. The script fails if /healthz doesn't answer.
+      - name: Test, build and run
+        run: sh docker/build-image.sh --run
+
+      - name: Image size
+        run: docker image ls aws-network-visualizer
+
+      - name: Stop container
+        if: always()
+        run: docker rm -f nwv || true

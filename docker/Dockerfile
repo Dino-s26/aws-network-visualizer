@@ -13,7 +13,7 @@ RUN npm ci --no-audit --no-fund
 FROM deps AS test
 COPY app/ ./
 COPY docker/ /docker/
-RUN npm test
+RUN npm run lint && npm test
 
 FROM deps AS build
 COPY app/ ./
