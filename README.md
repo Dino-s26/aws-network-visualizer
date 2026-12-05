@@ -58,7 +58,7 @@ Other options: `--tag NAME:TAG`, `--no-cache`, `--platform linux/amd64`. A secon
 | `DEFAULT_REGION` | `us-east-1` | Region used for demo mode and as fallback |
 | `DEFAULT_SCENARIO` | `noResiliency` | Demo scenario: `noResiliency`, `devTest`, `high`, `maximum`, `crossAccount` |
 | `APP_TITLE` | `AWS Network Visualizer` | Title in the top bar |
-| `SSO_BACKEND_URL` | empty | Optional SSO backend (see `app/docs/SETUP.md`) |
+| `SSO_BACKEND_URL` | empty | Optional SSO helper for in-browser Identity Center sign-in; hides the Backend URL field. Without it, use the tab's AWS CLI option (see `app/docs/SETUP.md`) |
 | `MAX_TOOL_ROUNDS` | `5` | Max chat tool-use rounds per turn |
 | `CSP_CONNECT_EXTRA` | empty | Extra allowed origins for browser requests, space separated |
 
