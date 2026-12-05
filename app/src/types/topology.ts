@@ -107,6 +107,8 @@ export interface TopologyData {
   fetchIssues?: FetchIssue[];
   /** Direct Connect availability for this load. Undefined means ok (mock data, old snapshots). */
   dxStatus?: DxStatus;
+  /** Which regions this load covered. Undefined for mock data and snapshots. */
+  scanScope?: ScanScopeInfo;
   /**
    * When VIF routes and this account's TGW route tables were last read TOGETHER
    * (ISO). Set by the live route fetch; the report prints it so a reader knows the
@@ -376,6 +378,16 @@ export interface AggregatedVifInfo {
   utilizationIngressBps?: number;
   utilizationEgressBps?: number;
   connectionBandwidth?: string;
+}
+
+/** Regions covered by one live topology load. */
+export interface ScanScopeInfo {
+  /** all: every enabled region was swept. selected: only the picked regions. */
+  mode: 'all' | 'selected';
+  /** Regions that were fetched. */
+  regions: string[];
+  /** Regions seen through Direct Connect or Cloud WAN but outside the picked list, so not fetched. */
+  unscanned: string[];
 }
 
 /** Outcome of the best-effort Direct Connect fetch. */

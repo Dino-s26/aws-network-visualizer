@@ -19,6 +19,7 @@ import { fetchBgpPrefixMetrics } from './cloudwatch-dx';
 import { fetchDxMaintenanceEvents } from './health-dx';
 import { createDxProbe, dxSkipped, dxStatusFrom, loggedDx, stripDxData } from './dx-optional';
 import { config } from '../utils/config';
+import { initialRegions, splitByScope, type RegionScope } from './region-scope';
 
 /**
  * Run one resource fetch, recording failure instead of aborting the load.
@@ -56,9 +57,15 @@ function noteIssue(issues: FetchIssue[], label: string, kind: FetchIssueKind, me
 
 export async function fetchAllTopologyData(
   creds: AwsCredentials,
-  options: { dxEnabled?: boolean } = {},
+  options: { dxEnabled?: boolean; regions?: RegionScope } = {},
 ): Promise<TopologyData> {
   const fetchIssues: FetchIssue[] = [];
+  // Which regions to scan. 'all' (the default here) sweeps every enabled region;
+  // a list scans only those and never calls DescribeRegions (see region-scope.ts).
+  const scope: RegionScope = options.regions ?? 'all';
+  const sweepAll = scope === 'all';
+  const startRegions = initialRegions(scope, creds.region);
+  const unscannedRegions = new Set<string>();
   // Direct Connect is best-effort: skipped (no calls, no banner) when turned off,
   // denied, or unavailable. Its outcome rides out as TopologyData.dxStatus.
   const dxProbe = createDxProbe(options.dxEnabled ?? config.dxEnabled);
@@ -89,8 +96,8 @@ export async function fetchAllTopologyData(
       logged('CloudWanPeerings', fetchCloudWanPeerings(nmClient), fetchIssues),
     ]);
 
-  // --- Phase 2: Fetch DX GW associations, Cloud WAN routes, AND default region in parallel ---
-  // Start the default region fetch immediately — don't wait for region discovery.
+  // --- Phase 2: Fetch DX GW associations, Cloud WAN routes, AND the starting regions in parallel ---
+  // Start the region fetches immediately — don't wait for region discovery.
   const fetchRegion = async (region: string) => {
     const regionCreds = { ...creds, region };
     const regionDx = createDxClient(regionCreds);
@@ -128,8 +135,8 @@ export async function fetchAllTopologyData(
     return { region, rConns, rVifs, rLags, rLocs, rVpcs, rVpnGw, rTgws, rTgwAtt, rTgwPeering, rVpcPeerings, rVpnConns, rCgws, rTgwRouteTables, rVpcRouteTables };
   };
 
-  // Run DX GW associations, Cloud WAN routes, AND default region fetch all in parallel
-  const [dxGatewayAssociations, cloudWanRoutes, defaultRegionResult, enabledRegions] = await Promise.all([
+  // Run DX GW associations, Cloud WAN routes, AND the starting regions all in parallel
+  const [dxGatewayAssociations, cloudWanRoutes, startRegionResults, enabledRegions] = await Promise.all([
     // DX Gateway associations (fan out per gateway, already parallel)
     Promise.all(
       dxGateways.map((g) =>
@@ -142,67 +149,68 @@ export async function fetchAllTopologyData(
           .then((r) => { console.log(`[AWS] CloudWanRoutes: fetched for ${r.size} core networks`); return r; })
           .catch((err) => { console.warn('[AWS] CloudWanRoutes FAILED:', err); return new Map() as TopologyData['cloudWanRoutes']; })
       : Promise.resolve(new Map() as TopologyData['cloudWanRoutes']),
-    // Default region starts immediately — no waiting for region discovery
-    fetchRegion(creds.region),
-    // All enabled regions — non-DX estates (VPN/TGW/VPC) have no DXGW or
-    // Cloud WAN breadcrumbs to discover other regions from, so sweep every
-    // enabled region. Denied ec2:DescribeRegions degrades to [] via logged(),
-    // falling back to the DX/Cloud-WAN-seeded discovery below.
-    logged('EnabledRegions', fetchEnabledRegions(createEc2Client(creds)), fetchIssues),
+    // Sign-in region (full sweep) or the picked regions start immediately
+    Promise.all(startRegions.map(fetchRegion)),
+    // Full sweep only: all enabled regions — non-DX estates (VPN/TGW/VPC) have
+    // no DXGW or Cloud WAN breadcrumbs to discover other regions from. Denied
+    // ec2:DescribeRegions degrades to [] via logged(), falling back to the
+    // DX/Cloud-WAN-seeded discovery below. A region-scoped scan skips the call.
+    sweepAll
+      ? logged('EnabledRegions', fetchEnabledRegions(createEc2Client(creds)), fetchIssues)
+      : Promise.resolve([] as string[]),
   ]);
 
-  // --- Phase 3: Discover additional regions and fetch them ---
-  const discoveredRegions = new Set<string>();
-  for (const r of enabledRegions) discoveredRegions.add(r);
+  // --- Phase 3: Discover additional regions and fetch them (full sweep only) ---
+  const candidateRegions: string[] = [...enabledRegions];
   for (const assoc of dxGatewayAssociations) {
-    if (assoc.associatedGateway.region) {
-      discoveredRegions.add(assoc.associatedGateway.region);
-    }
+    if (assoc.associatedGateway.region) candidateRegions.push(assoc.associatedGateway.region);
   }
   for (const cn of cloudWanCoreNetworks) {
     for (const edge of cn.edges) {
-      if (edge.edgeLocation) discoveredRegions.add(edge.edgeLocation);
+      if (edge.edgeLocation) candidateRegions.push(edge.edgeLocation);
     }
   }
   for (const att of cloudWanAttachments) {
-    if (att.edgeLocation) discoveredRegions.add(att.edgeLocation);
+    if (att.edgeLocation) candidateRegions.push(att.edgeLocation);
   }
-  // Remove default region — already fetched
-  discoveredRegions.delete(creds.region);
+  // Starting regions are already fetched; out-of-scope ones are only noted.
+  const phase3 = splitByScope(candidateRegions, new Set(startRegions), scope);
+  const discoveredRegions = phase3.fetch;
+  for (const r of phase3.unscanned) unscannedRegions.add(r);
 
-  console.log(`[AWS] Discovered regions: ${creds.region} (pre-fetched)${discoveredRegions.size > 0 ? `, ${[...discoveredRegions].join(', ')}` : ''}`);
+  console.log(`[AWS] Regions: ${startRegions.join(', ')} (pre-fetched)${discoveredRegions.length > 0 ? `, ${discoveredRegions.join(', ')}` : ''}`);
 
   // Fetch friendly names only for the regions we actually touch, in parallel
   // with the extra-region topology fetch so it doesn't add latency.
   const regionNamesPromise = fetchRegionNames(
     ssmClient,
-    [creds.region, ...discoveredRegions],
+    [...startRegions, ...discoveredRegions],
   );
 
-  // Fetch only the additional regions (default region already done)
-  const extraRegionResults = discoveredRegions.size > 0
-    ? await Promise.all([...discoveredRegions].map(fetchRegion))
+  // Fetch only the additional regions (starting regions already done)
+  const extraRegionResults = discoveredRegions.length > 0
+    ? await Promise.all(discoveredRegions.map(fetchRegion))
     : [];
 
   // Phase 3b: Discover additional DX regions via DescribeDirectConnectGatewayAttachments.
   // This global API returns virtualInterfaceRegion for each VIF attached to a DXGW,
   // which reveals regions where connections/LAGs live that regional APIs won't expose.
-  const allFetchedResults = [defaultRegionResult, ...extraRegionResults];
-  const fetchedRegions = new Set([creds.region, ...discoveredRegions]);
+  const allFetchedResults = [...startRegionResults, ...extraRegionResults];
+  const fetchedRegions = new Set([...startRegions, ...discoveredRegions]);
   const attachmentRegionSets = await Promise.all(
     dxGateways.map((g) => loggedDx(`DxGwAttachmentRegions(${g.directConnectGatewayId})`, () => fetchDxGatewayAttachmentRegions(dxClient, g.directConnectGatewayId), dxProbe))
   );
-  const missingRegions = new Set<string>();
-  for (const regions of attachmentRegionSets) {
-    for (const r of regions) {
-      if (!fetchedRegions.has(r)) missingRegions.add(r);
-    }
-  }
-  const extraRegionResults2 = missingRegions.size > 0
-    ? await Promise.all([...missingRegions].map(fetchRegion))
+  const phase3b = splitByScope(attachmentRegionSets.flat(), fetchedRegions, scope);
+  const missingRegions = phase3b.fetch;
+  for (const r of phase3b.unscanned) unscannedRegions.add(r);
+  const extraRegionResults2 = missingRegions.length > 0
+    ? await Promise.all(missingRegions.map(fetchRegion))
     : [];
-  if (missingRegions.size > 0) {
-    console.log(`[AWS] Discovered DX regions from gateway attachments: ${[...missingRegions].join(', ')}`);
+  if (missingRegions.length > 0) {
+    console.log(`[AWS] Discovered DX regions from gateway attachments: ${missingRegions.join(', ')}`);
+  }
+  if (unscannedRegions.size > 0) {
+    console.log(`[AWS] Seen but not scanned (outside the picked regions): ${[...unscannedRegions].join(', ')}`);
   }
 
   const regionNames = await regionNamesPromise;
@@ -380,7 +388,7 @@ export async function fetchAllTopologyData(
   ]);
 
   console.log('[AWS] Topology summary:', {
-    regions: [...discoveredRegions].join(', '),
+    regions: [...startRegions, ...discoveredRegions, ...missingRegions].join(', '),
     connections: effectiveConnections.length,
     vifs: virtualInterfaces.length,
     dxGateways: dxGateways.length,
@@ -420,6 +428,11 @@ export async function fetchAllTopologyData(
     maintenanceEvents,
     homeAccountId: (await callerAccountId) || transitGateways[0]?.ownerId || '',
     regionNames,
+    scanScope: {
+      mode: sweepAll ? 'all' : 'selected',
+      regions: [...startRegions, ...discoveredRegions, ...missingRegions],
+      unscanned: [...unscannedRegions].sort(),
+    },
   };
 
   // --- Phase 5 (optional): Enrich from spoke accounts ---
@@ -438,14 +451,13 @@ export async function fetchAllTopologyData(
         const spokeCreds = await assumeRoleInAccount(creds, accountId, roleName);
         if (!spokeCreds) return { vpcs: [] as TopologyData['vpcs'], tgws: [] as TopologyData['transitGateways'], tgwAtts: [] as TopologyData['transitGatewayAttachments'], tgwRoutes: new Map() as TopologyData['tgwRouteTables'], vpcRts: [] as import('../types/aws-resources').VpcRouteTable[] };
 
-        // Fetch VPCs, TGWs, and TGW attachments from all discovered regions in parallel
-        // (including the home/default region, which was removed from discoveredRegions
-        //  at line 113 — spoke VPCs there still need name/CIDR enrichment).
-        // discoveredRegions now spans all enabled regions (DescribeRegions sweep),
-        // so this fans out N spoke accounts × ~17 regions × 4+ calls — all parallel,
-        // all read-only, failures degrade to [] per call.
+        // Fetch VPCs, TGWs, and TGW attachments from the scanned regions in parallel
+        // (starting regions plus any discovered ones). On a full sweep that is
+        // every enabled region, so this fans out N spoke accounts × ~17 regions ×
+        // 4+ calls — all parallel, all read-only, failures degrade to [] per call.
+        // A region-scoped scan keeps spoke accounts to the picked regions too.
         const regionData = await Promise.all(
-          [creds.region, ...discoveredRegions].map(async (region) => {
+          [...startRegions, ...discoveredRegions].map(async (region) => {
             const spokeEc2 = createEc2Client({ ...spokeCreds, region });
             const [rVpcs, rTgws, rTgwAtt, rVpcRts] = await Promise.all([
               logged(`${accountId}/${region}/VPCs`, fetchVpcs(spokeEc2, region), fetchIssues),

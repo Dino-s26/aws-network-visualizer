@@ -19,6 +19,10 @@ services:
       BEDROCK_ENABLED: "false"
       # Direct Connect is on by default and skipped automatically if unavailable.
       # DX_ENABLED: "true"
+      # Scans cover the sign-in region only; users can pick more in the top bar.
+      # SCAN_SCOPE: selected            # or "all" to sweep every enabled region
+      # SCAN_REGIONS: ap-southeast-3    # default picks, comma separated
+      # SCAN_SCOPE_LOCKED: "false"      # "true" stops users changing the scope
       # BEDROCK_MODEL_ID: global.anthropic.claude-opus-5
       # BEDROCK_GUARDRAIL_ID: ""
       # BEDROCK_GUARDRAIL_VERSION: DRAFT

@@ -39,6 +39,9 @@ describe('config.js', () => {
     expect(cfg).toEqual({
       bedrockEnabled: false,
       dxEnabled: true,
+      scanScope: 'selected',
+      scanRegions: '',
+      scanScopeLocked: false,
       bedrockModelId: '',
       bedrockGuardrailId: '',
       bedrockGuardrailVersion: '',
@@ -74,6 +77,15 @@ describe('config.js', () => {
     expect(run({ DX_ENABLED: 'true' }).cfg.dxEnabled).toBe(true);
     expect(run({ DX_ENABLED: 'false' }).cfg.dxEnabled).toBe(false);
     expect(run({ DX_ENABLED: '0' }).cfg.dxEnabled).toBe(true);
+  });
+
+  it('passes the scan scope through, with the region list restricted to safe characters', () => {
+    const { cfg } = run({ SCAN_SCOPE: 'all', SCAN_REGIONS: 'AP-Southeast-3,ap-southeast-1";x', SCAN_SCOPE_LOCKED: 'true' });
+    expect(cfg.scanScope).toBe('all');
+    expect(cfg.scanRegions).toBe('ap-southeast-3 ap-southeast-1x');
+    expect(cfg.scanScopeLocked).toBe(true);
+    expect(run({ SCAN_SCOPE: 'everything' }).cfg.scanScope).toBe('selected');
+    expect(run({ SCAN_SCOPE_LOCKED: 'yes' }).cfg.scanScopeLocked).toBe(false);
   });
 
   it('enables Bedrock only for the exact string "true"', () => {

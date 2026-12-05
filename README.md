@@ -44,6 +44,9 @@ Other options: `--tag NAME:TAG`, `--no-cache`, `--platform linux/amd64`. A secon
 |---|---|---|
 | `BEDROCK_ENABLED` | `false` | Show the Amazon Bedrock chat assistant (exact value `true`) |
 | `DX_ENABLED` | `true` | Direct Connect view. Skipped automatically if DX is unavailable; set `false` to never call DX APIs |
+| `SCAN_SCOPE` | `selected` | Which regions a scan covers: `selected` (only the picked regions) or `all` (every enabled region) |
+| `SCAN_REGIONS` | empty | Default picked regions, comma or space separated, e.g. `ap-southeast-3,ap-southeast-1`. Empty means the sign-in region |
+| `SCAN_SCOPE_LOCKED` | `false` | `true` makes the region chip read-only, so the two settings above always apply |
 | `BEDROCK_MODEL_ID` | `global.anthropic.claude-opus-5` | Bedrock model for chat |
 | `BEDROCK_GUARDRAIL_ID`, `BEDROCK_GUARDRAIL_VERSION` | empty, `DRAFT` | Bedrock Guardrail (recommended when chat is on) |
 | `DEFAULT_REGION` | `us-east-1` | Region used for demo mode and as fallback |
@@ -56,6 +59,8 @@ Other options: `--tag NAME:TAG`, `--no-cache`, `--platform linux/amd64`. A secon
 Values are checked and restricted to safe characters when the container starts. The SSO backend origin is added to the Content-Security-Policy automatically.
 
 **Direct Connect is best-effort.** It is on by default. If the account has no Direct Connect, or the credentials lack permission, it is skipped quietly and only VPC resources are shown. The DX switch in the top bar turns it off completely (no Direct Connect API calls, no DX permissions needed). `DX_ENABLED=false` disables it for the whole deployment, and users cannot turn it back on.
+
+**Scans cover the sign-in region only by default.** The region chip in the top bar shows what is scanned. The chip reads `Region: ap-southeast-3`, `Regions: 2` or `Regions: all`. Click it to open "Regions to scan": the "Selected regions" tab shows the picked regions as removable tags plus a search box to add more; the "All regions" tab calls `ec2:DescribeRegions` and sweeps every enabled region, which is how earlier versions worked. "Apply and rescan" saves the choice and rescans. A region-scoped scan never calls `DescribeRegions` and never touches other regions, so an organization with region-deny SCPs gets no errors from them. If a Direct Connect gateway or Cloud WAN links to a region outside the list, the chip says how many were not scanned (for example `+1 not scanned`) and the panel offers to add them. With access keys, the sign-in region is the Region box on the sign-in form (default `DEFAULT_REGION`).
 
 **Bedrock chat is off by default.** Turning it on needs Bedrock model access in your AWS account. Use a Bedrock Guardrail for anything beyond local testing.
 

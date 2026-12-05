@@ -13,10 +13,15 @@ const ENV_KEYS = [
   'VITE_BEDROCK_GUARDRAIL_ID',
   'VITE_BEDROCK_GUARDRAIL_VERSION',
   'VITE_SSO_BACKEND_URL',
+  'VITE_SCAN_SCOPE',
+  'VITE_SCAN_REGIONS',
+  'VITE_SCAN_SCOPE_LOCKED',
 ];
 
 async function loadConfig(opts: { runtime?: RuntimeConfig; env?: Record<string, string> } = {}) {
   vi.resetModules();
+  // Drop a window stubbed by an earlier call in the same test, so each load sees only its own inputs.
+  vi.unstubAllGlobals();
   // Blank every key first so a developer's local .env cannot leak into the test.
   for (const key of ENV_KEYS) vi.stubEnv(key, '');
   for (const [key, value] of Object.entries(opts.env ?? {})) vi.stubEnv(key, value);
@@ -139,5 +144,35 @@ describe('dxEnabled', () => {
   it('lets an explicit runtime value beat the build-time env, in both directions', async () => {
     expect((await loadConfig({ env: { VITE_DX_ENABLED: 'true' }, runtime: { dxEnabled: false } })).dxEnabled).toBe(false);
     expect((await loadConfig({ env: { VITE_DX_ENABLED: 'false' }, runtime: { dxEnabled: true } })).dxEnabled).toBe(true);
+  });
+});
+
+describe('scan scope', () => {
+  it('defaults to selected regions (the sign-in region), unlocked', async () => {
+    const c = await loadConfig();
+    expect(c.scanScope).toBe('selected');
+    expect(c.scanRegions).toEqual([]);
+    expect(c.scanScopeLocked).toBe(false);
+  });
+
+  it('switches to the full sweep only for the exact value "all"', async () => {
+    expect((await loadConfig({ runtime: { scanScope: 'all' } })).scanScope).toBe('all');
+    expect((await loadConfig({ env: { VITE_SCAN_SCOPE: 'all' } })).scanScope).toBe('all');
+    expect((await loadConfig({ runtime: { scanScope: 'ALL' } })).scanScope).toBe('selected');
+    expect((await loadConfig({ runtime: { scanScope: 'region' } })).scanScope).toBe('selected');
+  });
+
+  it('parses the region list from runtime or build-time config', async () => {
+    expect((await loadConfig({ runtime: { scanRegions: 'ap-southeast-3 ap-southeast-1' } })).scanRegions).toEqual([
+      'ap-southeast-3',
+      'ap-southeast-1',
+    ]);
+    expect((await loadConfig({ env: { VITE_SCAN_REGIONS: 'ap-southeast-3,bad' } })).scanRegions).toEqual(['ap-southeast-3']);
+  });
+
+  it('locks only for true', async () => {
+    expect((await loadConfig({ runtime: { scanScopeLocked: true } })).scanScopeLocked).toBe(true);
+    expect((await loadConfig({ env: { VITE_SCAN_SCOPE_LOCKED: 'true' } })).scanScopeLocked).toBe(true);
+    expect((await loadConfig({ env: { VITE_SCAN_SCOPE_LOCKED: 'yes' } })).scanScopeLocked).toBe(false);
   });
 });
