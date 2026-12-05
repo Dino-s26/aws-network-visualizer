@@ -20,6 +20,8 @@ const ENV_KEYS = [
 
 async function loadConfig(opts: { runtime?: RuntimeConfig; env?: Record<string, string> } = {}) {
   vi.resetModules();
+  // Drop a window stubbed by an earlier call in the same test, so each load sees only its own inputs.
+  vi.unstubAllGlobals();
   // Blank every key first so a developer's local .env cannot leak into the test.
   for (const key of ENV_KEYS) vi.stubEnv(key, '');
   for (const [key, value] of Object.entries(opts.env ?? {})) vi.stubEnv(key, value);
