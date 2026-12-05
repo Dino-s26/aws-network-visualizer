@@ -20,6 +20,13 @@ enabled=false
 dx=true
 [ "$(clean "${DX_ENABLED:-true}")" = "false" ] && dx=false
 
+# Region scan scope: "selected" (default) or "all"; SCAN_REGIONS may use commas or spaces
+scan_scope=selected
+[ "$(clean "${SCAN_SCOPE:-selected}")" = "all" ] && scan_scope=all
+scan_regions="$(printf '%s' "${SCAN_REGIONS:-}" | tr ',A-Z' ' a-z' | tr -cd 'a-z0-9 -')"
+scan_locked=false
+[ "$(clean "${SCAN_SCOPE_LOCKED:-false}")" = "true" ] && scan_locked=true
+
 max_rounds="$(printf '%s' "${MAX_TOOL_ROUNDS:-}" | tr -cd '0-9')"
 : "${max_rounds:=0}"
 
@@ -27,6 +34,9 @@ cat > "$OUT/config.js" <<EOF
 window.__CONFIG__ = {
   bedrockEnabled: $enabled,
   dxEnabled: $dx,
+  scanScope: "$scan_scope",
+  scanRegions: "$scan_regions",
+  scanScopeLocked: $scan_locked,
   bedrockModelId: $(str "${BEDROCK_MODEL_ID:-}"),
   bedrockGuardrailId: $(str "${BEDROCK_GUARDRAIL_ID:-}"),
   bedrockGuardrailVersion: $(str "${BEDROCK_GUARDRAIL_VERSION:-}"),

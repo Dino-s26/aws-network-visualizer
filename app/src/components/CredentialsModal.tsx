@@ -3,6 +3,8 @@ import { useTopologyStore } from '../store/topology-store';
 import { useIsLight } from '../hooks/useTheme';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { SsoLoginFlow } from './SsoLoginFlow';
+import { config } from '../utils/config';
+import { AWS_REGIONS } from '../utils/aws-regions';
 
 interface Props {
   onClose: () => void;
@@ -21,6 +23,7 @@ export function CredentialsModal({ onClose, onConnect }: Props) {
   const [accessKeyId, setAccessKeyId] = useState('');
   const [secretAccessKey, setSecretAccessKey] = useState('');
   const [sessionToken, setSessionToken] = useState('');
+  const [region, setRegion] = useState(config.defaultRegion);
   const [showEnrich, setShowEnrich] = useState(false);
   const [spokeAccountsRaw, setSpokeAccountsRaw] = useState('');
   const [crossAccountRoleName] = useState('NetworkReadOnlyRole');
@@ -34,7 +37,7 @@ export function CredentialsModal({ onClose, onConnect }: Props) {
       accessKeyId,
       secretAccessKey,
       sessionToken,
-      region: 'us-east-1',
+      region,
       authMethod: 'accessKey',
       spokeAccounts: spokeAccounts?.length ? spokeAccounts : undefined,
       crossAccountRoleName: spokeAccounts?.length ? crossAccountRoleName : undefined,
@@ -118,6 +121,19 @@ export function CredentialsModal({ onClose, onConnect }: Props) {
                 className={`w-full border rounded-lg px-3 py-2 text-sm transition-colors focus:outline-none resize-none ${light ? 'bg-white border-slate-200 text-slate-700 placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-400/15' : 'bg-slate-700 border-slate-600 text-white focus:border-blue-500'}`}
                 required
               />
+            </div>
+            <div>
+              <label htmlFor="cred-region" className={`block text-xs font-medium mb-1.5 ${light ? 'text-slate-600' : 'text-slate-400'}`}>Region</label>
+              <select
+                id="cred-region"
+                value={region}
+                onChange={(e) => setRegion(e.target.value)}
+                className={`w-full border rounded-lg px-3 py-2 text-sm transition-colors focus:outline-none ${light ? 'bg-white border-slate-200 text-slate-700 focus:border-blue-400 focus:ring-2 focus:ring-blue-400/15' : 'bg-slate-700 border-slate-600 text-white focus:border-blue-500'}`}
+              >
+                {[...new Set<string>([config.defaultRegion, ...AWS_REGIONS])].map((r) => (
+                  <option key={r} value={r}>{r}</option>
+                ))}
+              </select>
             </div>
             <div className={`border-t pt-3 mt-1 ${light ? 'border-slate-200/80' : 'border-slate-700'}`}>
               <button
