@@ -73,7 +73,12 @@ The recommended authentication method is **AWS IAM Identity Center (SSO)**. This
 - Independent rotation and revocation per user
 - No long-lived secrets to manage or share
 
-Click **Connect AWS → SSO** in the app and complete the OIDC device authorization flow. This requires the SSO backend — see [Section 5](#5-deploy-the-sso-backend-optional) for deployment instructions.
+Click **Connect AWS → Identity Center (SSO)** in the app. The tab has two options:
+
+- **AWS CLI** (no extra setup): run `aws sso login --profile <your-profile>`, then `aws configure export-credentials --profile <your-profile> --format env`, and paste the output into the tab. The app reads the access key, secret and session token from it and saves nothing.
+- **SSO helper**: an in-browser device sign-in. AWS's sign-in endpoints do not accept calls straight from a browser, so this needs a small helper service. See [Section 5](#5-deploy-the-sso-backend-optional).
+
+Put the access portal address (`https://<your-org>.awsapps.com/start`) in **Start URL**, never in **Backend URL**; the tab warns you and offers to move it.
 
 ### 3.2 Alternative: Temporary Credentials
 
@@ -277,7 +282,7 @@ If chat returns "model access denied" or simply errors silently, this step is th
 
 This section is required for the recommended **IAM Identity Center (SSO)** authentication flow. Skip only if your users will exclusively paste temporary credentials from the CLI into the app.
 
-The SSO backend is a small Lambda + HTTP API that handles the OIDC device-authorization flow on the SPA's behalf. The source lives in [`backend/`](../../backend/) and ships as an AWS SAM template.
+The SSO backend is a small Lambda + HTTP API that handles the OIDC device-authorization flow on the SPA's behalf. Its source is **not part of this repository or the Docker image**: it lives in the [`backend/`](https://github.com/aws-samples/sample-network-resilience-agent/tree/main/backend) folder of the upstream project and ships as an AWS SAM template. The commands below run in a clone of that upstream repository.
 
 > Can't install the AWS SAM CLI? You can deploy through the AWS CloudFormation console instead (you still build the Lambda artifact locally with npm). Jump to [Section 5.5](#55-alternative-deploy-via-the-aws-console-no-sam-cli).
 
@@ -289,7 +294,7 @@ The SSO backend is a small Lambda + HTTP API that handles the OIDC device-author
 
 ### 5.2 Build and deploy
 
-From the repo root:
+From the root of an upstream clone:
 
 ```bash
 cd backend
@@ -315,7 +320,7 @@ When the deploy completes, the stack outputs an `ApiUrl` of the form `https://<a
 There are two ways to give this URL to the SPA:
 
 - **Build-time**: set `VITE_SSO_BACKEND_URL` in `dx-visualizer/.env` before running `npm run build` or `npm run dev`. This bakes the URL into the bundle.
-- **Runtime**: leave `.env` empty and have each user paste the URL into **Settings → SSO Backend URL** the first time they sign in. The value is stored in browser localStorage.
+- **Runtime**: leave `.env` empty and have each user paste the URL into the **Backend URL** field of the Identity Center tab (SSO helper option) the first time they sign in. The value is stored in browser localStorage.
 
 Build-time is more convenient for a single hosted SPA; runtime is better if you want one build to work against multiple backends.
 
