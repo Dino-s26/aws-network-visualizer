@@ -11,6 +11,7 @@ import { useImportSnapshot } from '../hooks/useImportSnapshot';
 import { config } from '../utils/config';
 import { redact } from '../utils/redact';
 import { DxToggle } from './DxToggle';
+import { RegionScopePicker } from './RegionScopePicker';
 
 export function TopBar({ onRefresh, onToggleChat, chatOpen, onStartTour }: { onRefresh: () => void; onToggleChat: () => void; chatOpen: boolean; onStartTour: () => void }) {
   const showCredentials = useTopologyStore((s) => s.credentialsModalOpen);
@@ -465,6 +466,7 @@ export function TopBar({ onRefresh, onToggleChat, chatOpen, onStartTour }: { onR
             </svg>
           </button>
 
+          <RegionScopePicker onRefresh={onRefresh} />
           <DxToggle onRefresh={onRefresh} />
 
           {config.bedrockEnabled && (

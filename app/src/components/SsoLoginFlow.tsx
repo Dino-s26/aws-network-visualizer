@@ -13,15 +13,10 @@ import {
   type SsoAccount,
   type SsoRole,
 } from '../api/sso-api';
+import { RegionSelect } from './RegionSelect';
 
 type Step = 'input' | 'authorizing' | 'selectAccount' | 'connecting' | 'error';
 
-const AWS_REGIONS = [
-  'us-east-1', 'us-east-2', 'us-west-1', 'us-west-2',
-  'eu-west-1', 'eu-west-2', 'eu-west-3', 'eu-central-1', 'eu-north-1',
-  'ap-southeast-1', 'ap-southeast-2', 'ap-northeast-1', 'ap-northeast-2', 'ap-south-1',
-  'sa-east-1', 'ca-central-1', 'me-south-1', 'af-south-1',
-];
 
 interface Props {
   onConnect: () => void;
@@ -237,16 +232,7 @@ export function SsoLoginFlow({ onConnect, onCancel }: Props) {
         </div>
         <div>
           <label htmlFor="sso-region" className={labelCls}>Region</label>
-          <select
-            id="sso-region"
-            value={ssoRegion}
-            onChange={(e) => setSsoRegion(e.target.value)}
-            className={inputCls}
-          >
-            {AWS_REGIONS.map((r) => (
-              <option key={r} value={r}>{r}</option>
-            ))}
-          </select>
+          <RegionSelect id="sso-region" value={ssoRegion} onChange={setSsoRegion} light={light} className={inputCls} />
         </div>
 
         <div className={`border-t pt-3 mt-1 ${light ? 'border-slate-200/80' : 'border-slate-700'}`}>

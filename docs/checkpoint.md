@@ -2,7 +2,33 @@
 
 Newest entry first. To add one: insert it directly under this note, above the current newest entry, number it one higher, and end it with a line containing only `---`. The baseline (checkpoints 1-3: goal, rules, layout) is at the bottom.
 
-Last updated: 2026-12-02
+Last updated: 2026-12-05
+
+---
+
+# Checkpoint 30 (2026-12-05) - region scope picker (scan only the picked regions)
+
+## Why
+- Scans swept every enabled region (ec2:DescribeRegions) plus DX gateway / Cloud WAN regions. In an organization with region-deny SCPs every blocked region produced errors. The user wants only the region they use (e.g. ap-southeast-3) scanned by default, chosen in the web page.
+
+## What changed (branch claude/region-scope-picker-vvzuex, draft PR)
+- Default scope is now the sign-in region only. A region chip in the top bar opens a picker: "Selected regions only" (tick any regions) or "All enabled regions" (the old sweep). Apply rescans; no restart.
+- Region-scoped scans never call DescribeRegions and never fetch other regions. DX gateway / Cloud WAN regions outside the list are recorded in `TopologyData.scanScope.unscanned` and shown on the chip as "N not scanned", not as errors.
+- Spoke-account enrichment follows the same scanned regions.
+- Access-key sign-in now has a Region box (default DEFAULT_REGION); it was fixed to us-east-1 before. The region list moved to `app/src/utils/aws-regions.ts` and gained newer regions (ap-southeast-3 and others).
+- New env: SCAN_SCOPE (selected|all, default selected), SCAN_REGIONS (default picks, comma or space separated), SCAN_SCOPE_LOCKED (true = chip read-only). README and docker-compose.yml updated.
+- Follow-up after the user tried it: the sign-in Region boxes (access key and Identity Center) are now a compact field that opens a search box over a short scrollable list (`app/src/components/RegionSelect.tsx`, no new dependency); the top-bar picker got the same search. Rows show the code and AWS's location name, so typing a city (e.g. jakarta) works.
+- Region list checked against the AWS docs "AWS Regions" and "AWS Region billing codes" pages on 2026-12-05: 34 commercial regions. Added ap-east-2 (Taipei) and ap-southeast-6 (New Zealand); nothing removed. ap-southeast-7 is real (Thailand, launched 2025-01-07, opt-in).
+- New code: `app/src/api/region-scope.ts` (pure planner), `app/src/utils/scan-scope.ts` (preference in localStorage, same pattern as dx-preference), `app/src/components/RegionScopePicker.tsx`.
+
+## Verified
+- Tests added: region-scope planner, scan-scope preference and lock, config parsing, runtime-config.sh output, and fetchAllTopologyData with mocked AWS modules (scoped scan: no DescribeRegions, only picked regions read, out-of-scope breadcrumbs listed as not scanned; "all" keeps the sweep).
+- Lint, unit tests, type check and image build run in CI on the PR (no local npm install in the sandbox this time).
+
+## Open items (carry forward)
+1. Behaviour change for existing users: the default is no longer the full sweep. Anyone relying on it sets SCAN_SCOPE=all or picks "All enabled regions" once.
+2. Imported snapshots do not carry scanScope (not needed yet).
+3. Next: VPC fetchers, then reachability core v1.
 
 ---
 

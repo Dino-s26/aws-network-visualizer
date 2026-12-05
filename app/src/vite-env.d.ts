@@ -6,6 +6,9 @@ declare const __APP_VERSION__: string;
 interface RuntimeConfig {
   bedrockEnabled?: boolean;
   dxEnabled?: boolean;
+  scanScope?: string;
+  scanRegions?: string;
+  scanScopeLocked?: boolean;
   bedrockModelId?: string;
   bedrockGuardrailId?: string;
   bedrockGuardrailVersion?: string;
