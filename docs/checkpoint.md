@@ -6,6 +6,23 @@ Last updated: 2026-12-05
 
 ---
 
+# Checkpoint 31 (2026-12-05) - README refresh and commit convention
+
+## What changed (docs only, branch claude/docs-readme-refresh-kpti5x, draft PR)
+- README.md brought up to date with main 529097f: image size from CI (about 26 MB compressed, 93 MB unpacked; the old 62 MB figure was stale), Compose quick start (localhost only), build script runs lint, region picker in "Works today", new "AWS permissions" section (policy at app/docs/iam-policy.json; ec2:DescribeRegions only for the "All regions" scope), new "CI" section, CI badge, roadmap item 1 extended and item 2 marked started (VPC model and demo data exist, no fetchers or map yet), layout lists app/docs and .github/workflows.
+- docs/CLAUDE.md: new "Commit and PR convention" section (Conventional Commits 1.0.0, types, `!` / `BREAKING CHANGE:`, PR title is the squash commit). Stale lines fixed: image size, phase status (2a-1 merged, VPC model done, fetchers next), branch note for claude/... branches, CI removed from optional phase 4.
+- Rule from the user (2026-12-05): every commit message and PR title follows Conventional Commits 1.0.0.
+
+## Verified
+- Facts checked against the code and CI: docker/Dockerfile test stage, .github/workflows/ci.yml, docker-compose.yml, docker/40-runtime-config.sh, app/docs/iam-policy.json, CI run on 529097f (1553 tests, image size line).
+- No code, dependency or workflow changes; CI on the PR runs the usual lint, tests and image build.
+
+## Open items (carry forward)
+1. Next: VPC fetchers, then reachability core v1.
+2. SSO sign-in fix (portal vs backend URL) still open.
+
+---
+
 # Checkpoint 30 (2026-12-05) - region scope picker (scan only the picked regions)
 
 ## Why
