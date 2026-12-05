@@ -99,12 +99,12 @@ describe('scan scope preference', () => {
 describe('describeScanScope', () => {
   it('labels the scope and flags not-scanned regions', async () => {
     const m = await load();
-    expect(m.describeScanScope('selected', ['ap-southeast-3'], [], false)).toMatchObject({ label: 'ap-southeast-3', tone: 'ok' });
-    expect(m.describeScanScope('selected', ['a-b-1', 'c-d-2'], [], false).label).toBe('2 regions');
-    expect(m.describeScanScope('all', [], [], false)).toMatchObject({ label: 'All regions', tone: 'muted' });
+    expect(m.describeScanScope('selected', ['ap-southeast-3'], [], false)).toMatchObject({ label: 'Region: ap-southeast-3', tone: 'ok' });
+    expect(m.describeScanScope('selected', ['a-b-1', 'c-d-2'], [], false).label).toBe('Regions: 2');
+    expect(m.describeScanScope('all', [], [], false)).toMatchObject({ label: 'Regions: all', tone: 'muted' });
     const warn = m.describeScanScope('selected', ['ap-southeast-3'], ['eu-west-1'], false);
     expect(warn.tone).toBe('warn');
-    expect(warn.label).toBe('ap-southeast-3 (1 not scanned)');
+    expect(warn.label).toBe('Region: ap-southeast-3 (+1 not scanned)');
     expect(warn.title).toContain('eu-west-1');
     expect(m.describeScanScope('selected', ['ap-southeast-3'], [], true).title).toContain('SCAN_SCOPE_LOCKED=true');
   });

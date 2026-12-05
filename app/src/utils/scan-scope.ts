@@ -99,13 +99,13 @@ export interface ScanChip {
 export function describeScanScope(mode: ScanMode, regions: string[], unscanned: string[], locked: boolean): ScanChip {
   const lockNote = locked ? ' Set by this deployment (SCAN_SCOPE_LOCKED=true).' : ' Click to change.';
   if (mode === 'all') {
-    return { label: 'All regions', tone: 'muted', title: 'Scanning every enabled region (uses ec2:DescribeRegions).' + lockNote };
+    return { label: 'Regions: all', tone: 'muted', title: 'Scanning every enabled region (uses ec2:DescribeRegions).' + lockNote };
   }
-  const base = regions.length === 1 ? regions[0] : regions.length + ' regions';
+  const base = regions.length === 1 ? 'Region: ' + regions[0] : 'Regions: ' + regions.length;
   const scanning = 'Scanning only ' + regions.join(', ') + '.';
   if (unscanned.length > 0) {
     return {
-      label: base + ' (' + unscanned.length + ' not scanned)',
+      label: base + ' (+' + unscanned.length + ' not scanned)',
       tone: 'warn',
       title:
         scanning +

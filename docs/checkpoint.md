@@ -23,6 +23,7 @@ Last updated: 2026-12-05
 
 ## Verified
 - Tests added: region-scope planner, scan-scope preference and lock, config parsing, runtime-config.sh output, and fetchAllTopologyData with mocked AWS modules (scoped scan: no DescribeRegions, only picked regions read, out-of-scope breadcrumbs listed as not scanned; "all" keeps the sweep).
+- Follow-up (Dino's PR review, option 3): picker made clearer. Chip reads "Region: x" / "Regions: N" / "Regions: all" (+N not scanned). Panel "Regions to scan" has two tabs (Selected regions / All regions), picked regions as removable tags, a searchable list to add more, a "Linked but not scanned: ... Add" shortcut, and "Apply and rescan" (disabled with nothing picked). The All tab explains it needs ec2:DescribeRegions and SCP-blocked regions show as errors.
 - Lint, unit tests, type check and image build run in CI on the PR (no local npm install in the sandbox this time).
 
 ## Open items (carry forward)
