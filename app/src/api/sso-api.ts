@@ -1,4 +1,5 @@
 import { config } from '../utils/config';
+import { isPortalUrl, portalMixUpMessage } from '../utils/sso-helpers';
 
 // Reject anything that isn't HTTPS, except http://localhost / 127.0.0.1 for dev.
 // Prevents an attacker who can write localStorage from redirecting SSO traffic
@@ -21,9 +22,13 @@ function sanitizeBackendUrl(raw: string | null | undefined): string {
   return isAllowedBackendUrl(trimmed) ? trimmed : '';
 }
 
+/** Backend URL set by the deployment (SSO_BACKEND_URL / VITE_SSO_BACKEND_URL), or ''. */
+export function getConfiguredBackendUrl(): string {
+  return sanitizeBackendUrl(config.ssoBackendUrl);
+}
+
 const getBackendUrl = (): string => {
-  const envUrl = config.ssoBackendUrl;
-  const fromEnv = sanitizeBackendUrl(envUrl);
+  const fromEnv = getConfiguredBackendUrl();
   if (fromEnv) return fromEnv;
   return sanitizeBackendUrl(localStorage.getItem('ssoBackendUrl'));
 };
@@ -41,10 +46,10 @@ export function saveBackendUrl(url: string) {
 }
 
 // Build an actionable message for the case where fetch() rejects outright —
-// i.e. the request never reached an HTTP response. The overwhelmingly common
-// cause is that the SSO backend isn't running (or the Backend URL points
-// somewhere with nothing listening / blocked by CORS).
-function describeUnreachableBackend(base: string): string {
+// i.e. the request never reached an HTTP response: nothing listening, DNS,
+// CORS, or the page's Content-Security-Policy blocking the origin.
+export function describeUnreachableBackend(base: string): string {
+  if (isPortalUrl(base)) return portalMixUpMessage(base);
   let isLocal = false;
   try {
     const host = new URL(base).hostname;
@@ -54,7 +59,8 @@ function describeUnreachableBackend(base: string): string {
   }
   const fix = isLocal
     ? "It looks like it isn't running — start it with `cd backend && npm run dev`, then try again."
-    : 'Check that the backend is deployed and reachable, and that the Backend URL is correct, then try again.';
+    : 'Check that the helper is deployed, that its AllowedOrigins includes this page, and that the Backend URL is correct. ' +
+      'In the Docker image the browser only allows the helper set in SSO_BACKEND_URL (or listed in CSP_CONNECT_EXTRA).';
   return `Couldn't reach the SSO backend at ${base}. ${fix}`;
 }
 
@@ -82,7 +88,15 @@ async function post<T>(path: string, body: Record<string, unknown>, backendUrl?:
     throw new Error(describeUnreachableBackend(base));
   }
 
-  const data = await resp.json();
+  let data: { error?: string };
+  try {
+    data = await resp.json();
+  } catch {
+    // An HTML page (e.g. the access portal) instead of the helper's JSON.
+    throw new Error(
+      `${base} answered (HTTP ${resp.status}) but not like the SSO helper. Check that Backend URL is the helper's API URL.`,
+    );
+  }
   if (!resp.ok) throw new Error(data.error ?? `Request failed: ${resp.status}`);
   return data as T;
 }

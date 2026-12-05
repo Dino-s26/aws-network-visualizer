@@ -6,6 +6,27 @@ Last updated: 2026-12-07
 
 ---
 
+# Checkpoint 34 (2026-12-07) - SSO sign-in fix (portal vs backend URL)
+
+## Cause
+- The Identity Center tab needs a helper service ("Backend URL"); AWS's OIDC endpoint refuses browser calls (CORS preflight to oidc.<region>.amazonaws.com returns 403), so the helper is genuinely required for in-browser sign-in. Its source is upstream's backend/ folder, which this fork never had; SETUP.md linked a missing folder.
+- Putting the access portal address in Backend URL gave "Couldn't reach the SSO backend", and an HTML answer surfaced as a JSON parse error. In the Docker image a helper on a non-amazonaws.com domain is also blocked by CSP with the same message.
+
+## What changed (branch claude/fix-sso-signin-8bxqy2, PR #18; built 2026-12-05, rebased onto main b518652 on 2026-12-07)
+- New app/src/utils/sso-helpers.ts: isPortalUrl (*.awsapps.com, *.app.aws), portalMixUpMessage, parseExportedCredentials (env, set, PowerShell and JSON output of `aws configure export-credentials`; requires a session token).
+- SsoLoginFlow: two options. "AWS CLI" (default when no helper is known): shows `aws sso login` + `aws configure export-credentials --format env`, paste box, region; nothing saved. "SSO helper": the old device flow; Backend URL hidden when SSO_BACKEND_URL is set (shows the host in use); portal address in Backend URL shows a warning with a "Move it to Start URL" button and Connect does not call out.
+- sso-api.ts: getConfiguredBackendUrl; clearer unreachable message (portal mix-up, AllowedOrigins, SSO_BACKEND_URL / CSP_CONNECT_EXTRA); non-JSON answer reported as the wrong URL.
+- Docs: SETUP.md 3.1 describes both options; section 5 points to upstream's backend/ folder; README SSO_BACKEND_URL row. No new dependencies.
+
+## Verified
+- Workspace after rebase on b518652: lint clean, 112 files / 1575 tests pass (18 new), vite build OK. CI on the PR runs the image build.
+
+## Open items (carry forward)
+1. User: try the AWS CLI option on a real Identity Center profile (and the helper option if one is deployed).
+2. Next: VPC fetchers, then reachability core v1.
+
+---
+
 # Checkpoint 33 (2026-12-07) - hide mode in the VPC list, prefix chip, IPv6 masking
 
 Numbered 33 because the open SSO fix PR (#18) adds checkpoint 32.
