@@ -4,6 +4,7 @@ import { useIsLight } from '../hooks/useTheme';
 import { getConfiguredBackendUrl, getSsoClient, type SsoStartResult, type SsoAccount, type SsoRole } from '../api/sso-api';
 import { regionFromStartUrl } from '../utils/sso-helpers';
 import { RegionSelect } from './RegionSelect';
+import { SearchSelect } from './SearchSelect';
 import { SpokeAccountsField } from './SpokeAccountsField';
 import { credentialStyles, parseAccountIds } from './credential-styles';
 
@@ -80,9 +81,9 @@ export function SsoLoginFlow({ onConnect, onCancel }: Props) {
   };
 
   const handleAccountChange = (accountId: string) => {
+    // Picking the same account again keeps its roles and the chosen role.
+    if (accountId === selectedAccountId) return;
     setSelectedAccountId(accountId);
-    // Re-selecting the "Select an account..." placeholder just clears the choice;
-    // there is nothing to fetch roles for.
     if (accountId) loadRoles(accountId, accessToken);
   };
 
@@ -272,19 +273,19 @@ export function SsoLoginFlow({ onConnect, onCancel }: Props) {
         </div>
         <div>
           <label htmlFor="sso-account" className={labelCls}>Account</label>
-          <select
+          <SearchSelect
             id="sso-account"
             value={selectedAccountId}
-            onChange={(e) => handleAccountChange(e.target.value)}
+            onChange={handleAccountChange}
+            options={accounts.map((a) => ({ value: a.accountId, label: a.accountName, hint: a.accountId }))}
+            light={light}
             className={inputCls}
-          >
-            <option value="">Select an account...</option>
-            {accounts.map((a) => (
-              <option key={a.accountId} value={a.accountId}>
-                {a.accountName} ({a.accountId})
-              </option>
-            ))}
-          </select>
+            placeholder="Select an account..."
+            searchLabel="Search accounts"
+            searchPlaceholder="Search name or ID"
+            listLabel="Accounts"
+            emptyText="No account matches"
+          />
         </div>
         {selectedAccountId && (
           <div>
@@ -302,19 +303,19 @@ export function SsoLoginFlow({ onConnect, onCancel }: Props) {
                 Loading roles...
               </p>
             ) : (
-              <select
+              <SearchSelect
                 id="sso-role"
                 value={selectedRole}
-                onChange={(e) => setSelectedRole(e.target.value)}
+                onChange={setSelectedRole}
+                options={roles.map((r) => ({ value: r.roleName, label: r.roleName }))}
+                light={light}
                 className={inputCls}
-              >
-                <option value="">Select a role...</option>
-                {roles.map((r) => (
-                  <option key={r.roleName} value={r.roleName}>
-                    {r.roleName}
-                  </option>
-                ))}
-              </select>
+                placeholder="Select a role..."
+                searchLabel="Search roles"
+                searchPlaceholder="Search role name"
+                listLabel="Roles"
+                emptyText="No role matches"
+              />
             )}
           </div>
         )}

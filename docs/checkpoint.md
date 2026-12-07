@@ -6,6 +6,19 @@ Last updated: 2026-12-07
 
 ---
 
+# Checkpoint 36 (2026-12-07) - Searchable SSO account and role pickers
+
+## What changed
+- New app/src/components/SearchSelect.tsx: the region picker's search list made generic (search box, short list, arrow keys, Enter, Escape; plain React, no new library, no animation). Matching lives in app/src/utils/search-options.ts (every word must appear in value, label or hint; case and accents ignored).
+- RegionSelect is now a thin wrapper around SearchSelect; same look and behaviour.
+- SSO tab: the Account and Role lists after "SSO authenticated successfully" use SearchSelect instead of native selects. Accounts search by name or ID (row shows name, ID muted); roles search by name. Single account or role still auto-picks; "Loading roles..." unchanged. Picking the same account again keeps the chosen role.
+- Tests: SearchSelect unit tests, a new SSO test with two accounts and two roles; RegionSelect tests unchanged. 1614 tests pass, lint clean.
+
+## Open items (carry forward)
+1. Next PR: VPC route table box and its scroll shift on zoom out.
+
+---
+
 # Checkpoint 35 (2026-12-07) - Small-PR rule in CLAUDE.md
 
 ## What changed
