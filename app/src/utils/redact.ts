@@ -8,6 +8,10 @@ const repeat = (n: number) => BULLET.repeat(n);
 // identifier itself. Order matters: more specific patterns (UUID, prefixed
 // resource IDs) must run before broader ones (bare IPv4) so a stray digit
 // run inside a UUID isn't masked twice.
+// One IPv6 address: all eight groups, or a compressed form with "::".
+const H6 = '[0-9a-f]{1,4}';
+const IPV6 = `(?:${H6}:){7}${H6}|(?:${H6}(?::${H6}){0,6})?::(?:${H6}(?::${H6}){0,6})?`;
+
 const MASKERS: { re: RegExp; replace: (m: string) => string }[] = [
   // Bare DXGW UUID — must run before the account-ID masker, otherwise the
   // 12-digit account regex grabs the UUID's first 12 digits.
@@ -42,6 +46,20 @@ const MASKERS: { re: RegExp; replace: (m: string) => string }[] = [
   {
     re: /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g,
     replace: () => `${repeat(2)}.${repeat(2)}.${repeat(2)}.${repeat(2)}`,
+  },
+
+  // IPv6 CIDR (2001:db8::/32, ::/0). Needs "::" or all eight groups, so a time
+  // (12:30:45) or a BGP community (7224:8100) never matches.
+  {
+    re: new RegExp(`(?<![\\w:.])(?:${IPV6})\\/\\d{1,3}(?!\\d)`, 'gi'),
+    replace: () => `${repeat(4)}:${repeat(4)}::/${repeat(2)}`,
+  },
+
+  // Bare IPv6 address. Two or more hex groups, so CSS (a::before), code
+  // (std::map) and a lone "::" in prose are left alone.
+  {
+    re: new RegExp(`(?<![\\w:.])(?:${IPV6})(?![\\w:.])`, 'gi'),
+    replace: (m) => (m.split(':').filter(Boolean).length < 2 ? m : `${repeat(4)}:${repeat(4)}::${repeat(4)}`),
   },
 
   // ASN — only when explicitly labeled "ASN: 12345" / "AS 12345" so we

@@ -10,7 +10,7 @@ import { VifRoutePanel } from '../components/nodes/VifRoutePanel';
 import { TagMarker } from '../components/nodes/TagMarker';
 import { edgeMatchesTag } from '../engine/tag-filter';
 import { isUserDrawnPair } from '../utils/user-edges';
-import { collapseLabelLines, estimateLabelHalfHeight, EXPANDED_MAX_HEIGHT } from '../utils/label-lines';
+import { splitLabelLines, labelRowCount, estimateLabelHalfHeight, EXPANDED_MAX_HEIGHT } from '../utils/label-lines';
 
 function useNodeCategory(nodeId: string): string | undefined {
   return useTopologyStore((s) => {
@@ -136,10 +136,10 @@ export function CustomEdge({
   };
   const vifType = data?.vifType as 'private' | 'transit' | 'public' | undefined;
   const label = data?.label as string | undefined;
-  // A long prefix list collapses to a few lines with a "+N more" toggle (see utils/label-lines.ts).
+  // A prefix list shows as one "N prefixes" chip that opens to prefix chips (see utils/label-lines.ts).
   const [prefixesExpanded, setPrefixesExpanded] = useState(false);
-  const labelView = label ? collapseLabelLines(label.split('\n'), prefixesExpanded) : null;
-  const labelScrolls = prefixesExpanded && !!labelView?.collapsible;
+  const labelParts = label ? splitLabelLines(label.split('\n')) : null;
+  const labelScrolls = prefixesExpanded && !!labelParts?.chip;
   const labelPosition = (data?.labelPosition as number | undefined) ?? 0.5;
   const tunnels = data?.tunnels as { outsideIpAddress: string; status: 'UP' | 'DOWN' }[] | undefined;
   const connectionState = data?.connectionState as string | undefined;
@@ -337,7 +337,7 @@ export function CustomEdge({
     const LABEL_HALF_W = 80; // approximate half-width — caps at the 160px max-width we set on the label box
     // Real half-height. A long prefix list is far taller than the single line this used to assume,
     // which let it "fit" on top of nodes and zones.
-    const LABEL_HALF_H = labelView ? estimateLabelHalfHeight(labelView.lines.length, prefixesExpanded) : 14;
+    const LABEL_HALF_H = labelParts ? estimateLabelHalfHeight(labelRowCount(labelParts, prefixesExpanded), prefixesExpanded) : 14;
     const PAD = 4;           // minimum breathing room around the label
 
     const rfState = storeApi.getState();
@@ -731,8 +731,8 @@ export function CustomEdge({
             onMouseEnter={onLabelEnter}
             onMouseLeave={onLabelLeave}
           >
-            {label ? (
-              (labelView?.lines ?? label.split('\n').map((text, index) => ({ text, index }))).map(({ text: line, index: i }) => {
+            {label && labelParts ? (() => {
+              const renderLine = ({ text: line, index: i }: { text: string; index: number }) => {
                 const isStatusLine = /^(VIF|BGP|State):\s/i.test(line);
                 if (!showLiveStatus && isStatusLine) return null;
                 const sColor = statusColorOf(line.split(':').slice(1).join(':'));
@@ -754,34 +754,65 @@ export function CustomEdge({
                     {r(line)}
                   </div>
                 );
-              })
-            ) : null}
-
-            {labelView?.collapsible && (
-              <button
-                type="button"
-                aria-expanded={prefixesExpanded}
-                aria-label={prefixesExpanded ? 'Show fewer prefixes' : `Show ${labelView.hidden} more prefixes`}
-                // Keep the click from starting a label drag or a canvas pan.
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setPrefixesExpanded((v) => !v);
-                }}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'inherit',
-                  cursor: 'pointer',
-                  fontSize: 9,
-                  opacity: 0.85,
-                  padding: '2px 0',
-                  textDecoration: 'underline',
-                }}
-              >
-                {prefixesExpanded ? 'Show fewer' : `+${labelView.hidden} more`}
-              </button>
-            )}
+              };
+              const prefixChip = {
+                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: 8,
+                fontWeight: 600,
+                padding: '0 3px',
+                borderRadius: 3,
+                backgroundColor: light ? 'rgba(59,130,246,0.12)' : 'rgba(59,130,246,0.22)',
+                color: light ? '#1d4ed8' : '#93c5fd',
+                whiteSpace: 'nowrap' as const,
+              };
+              return (
+                <>
+                  {labelParts.before.map(renderLine)}
+                  {labelParts.chip && (
+                    <div className="flex flex-col items-center gap-0.5 my-0.5">
+                      {/* Styled like the Routes chip. Not in the PNG export's hide list,
+                          because the count is information, not just a control. */}
+                      <button
+                        type="button"
+                        aria-expanded={prefixesExpanded}
+                        aria-label={prefixesExpanded ? 'Hide prefixes' : `Show ${labelParts.prefixes.length} prefixes`}
+                        // Keep the click from starting a label drag or a canvas pan.
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPrefixesExpanded((v) => !v);
+                        }}
+                        className="flex items-center gap-0.5 text-[8px] font-semibold rounded px-1"
+                        style={{
+                          color: light ? '#8b5cf6' : '#a78bfa',
+                          backgroundColor: light ? 'rgba(139,92,246,0.08)' : 'rgba(139,92,246,0.15)',
+                          cursor: 'pointer',
+                          border: 'none',
+                        }}
+                      >
+                        {labelParts.prefixes.length} prefixes
+                        <svg
+                          className="w-2 h-2"
+                          style={{ transform: prefixesExpanded ? 'rotate(180deg)' : undefined }}
+                          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"
+                          strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+                        >
+                          <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                      </button>
+                      {prefixesExpanded && (
+                        <div className="flex flex-wrap justify-center gap-0.5">
+                          {labelParts.prefixes.map((p, pi) => (
+                            <span key={pi} style={prefixChip}>{r(p)}</span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {labelParts.after.map(renderLine)}
+                </>
+              );
+            })() : null}
 
             {hasDetailRows && (
               <div className="flex flex-col gap-0.5 mt-0.5">

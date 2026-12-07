@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
-  COLLAPSED_PREFIX_LINES,
   EXPANDED_MAX_HEIGHT,
-  collapseLabelLines,
+  PREFIX_CHIPS_PER_ROW,
   estimateLabelHalfHeight,
   isPrefixLine,
+  labelRowCount,
+  splitLabelLines,
 } from '../label-lines';
 
 // Documentation ranges only (RFC 5737 / 3849).
@@ -25,58 +26,48 @@ describe('isPrefixLine', () => {
   });
 });
 
-describe('collapseLabelLines', () => {
-  it('leaves a short list alone', () => {
-    const v = collapseLabelLines(label(5), false);
-    expect(v.collapsible).toBe(false);
-    expect(v.lines).toHaveLength(label(5).length);
-    expect(v.hidden).toBe(0);
+describe('splitLabelLines', () => {
+  it('turns a list of two or more prefixes into a chip between the title and the status line', () => {
+    const p = splitLabelLines(label(34));
+    expect(p.chip).toBe(true);
+    expect(p.prefixes).toEqual(prefixes(34));
+    expect(p.before).toEqual([
+      { text: 'Allowed Prefixes (advertised)', index: 0 },
+      { text: 'gateway-name', index: 1 },
+    ]);
+    expect(p.after).toEqual([{ text: 'State: associated', index: 2 + 34 }]);
   });
 
-  it('does not collapse when it would hide only one line', () => {
-    const v = collapseLabelLines(label(COLLAPSED_PREFIX_LINES + 1), false);
-    expect(v.collapsible).toBe(false);
-    expect(v.hidden).toBe(0);
+  it('keeps a single prefix as a plain line, in place', () => {
+    const p = splitLabelLines(label(1));
+    expect(p.chip).toBe(false);
+    expect(p.prefixes).toEqual([]);
+    expect(p.before.map((l) => l.text)).toEqual(label(1));
   });
 
-  it('collapses once two or more lines would be hidden', () => {
-    const v = collapseLabelLines(label(COLLAPSED_PREFIX_LINES + 2), false);
-    expect(v.collapsible).toBe(true);
-    expect(v.hidden).toBe(2);
-  });
-
-  it('shows the first few prefixes and hides the rest of a long list', () => {
-    const v = collapseLabelLines(label(28), false);
-    expect(v.total).toBe(28);
-    expect(v.hidden).toBe(28 - COLLAPSED_PREFIX_LINES);
-    expect(v.lines.filter((l) => isPrefixLine(l.text))).toHaveLength(COLLAPSED_PREFIX_LINES);
-    // the first prefixes are the ones kept
-    expect(v.lines.filter((l) => isPrefixLine(l.text)).map((l) => l.text)).toEqual(prefixes(COLLAPSED_PREFIX_LINES));
-  });
-
-  it('always keeps the title, the id and the trailing status line, with original indexes', () => {
-    const v = collapseLabelLines(label(28), false);
-    expect(v.lines[0]).toEqual({ text: 'Allowed Prefixes (advertised)', index: 0 });
-    expect(v.lines[1]).toEqual({ text: 'gateway-name', index: 1 });
-    expect(v.lines[v.lines.length - 1]).toEqual({ text: 'State: associated', index: 2 + 28 });
-  });
-
-  it('returns every line, unchanged, when expanded', () => {
-    const v = collapseLabelLines(label(28), true);
-    expect(v.lines.map((l) => l.text)).toEqual(label(28));
-    expect(v.hidden).toBe(0);
-    expect(v.collapsible).toBe(true);
-  });
-
-  it('never hides a line that is not a prefix', () => {
-    const lines = ['Title', ...prefixes(10), 'note: keep me', ...prefixes(3)];
-    const v = collapseLabelLines(lines, false);
-    expect(v.lines.map((l) => l.text)).toContain('note: keep me');
-    expect(v.total).toBe(13);
+  it('never drops a line that is not a prefix, wherever it sits', () => {
+    const lines = ['Title', ...prefixes(3), 'note: keep me', ...prefixes(2)];
+    const p = splitLabelLines(lines);
+    expect(p.after.map((l) => l.text)).toEqual(['note: keep me']);
+    expect(p.prefixes).toHaveLength(5);
   });
 
   it('copes with an empty label', () => {
-    expect(collapseLabelLines([], false)).toEqual({ lines: [], hidden: 0, total: 0, collapsible: false });
+    expect(splitLabelLines([])).toEqual({ before: [], prefixes: [], after: [], chip: false });
+  });
+});
+
+describe('labelRowCount', () => {
+  it('counts a closed chip as one row', () => {
+    expect(labelRowCount(splitLabelLines(label(34)), false)).toBe(3 + 1);
+  });
+
+  it('adds the chip rows when open', () => {
+    expect(labelRowCount(splitLabelLines(label(34)), true)).toBe(3 + 1 + Math.ceil(34 / PREFIX_CHIPS_PER_ROW));
+  });
+
+  it('is the plain line count without a chip', () => {
+    expect(labelRowCount(splitLabelLines(label(1)), true)).toBe(4);
   });
 });
 
@@ -96,9 +87,8 @@ describe('estimateLabelHalfHeight', () => {
     expect(estimateLabelHalfHeight(30, false)).toBeGreaterThan(EXPANDED_MAX_HEIGHT / 2);
   });
 
-  it('a collapsed long list is now far smaller than the full list', () => {
-    const collapsed = collapseLabelLines(label(28), false).lines.length;
-    const full = collapseLabelLines(label(28), true).lines.length;
-    expect(estimateLabelHalfHeight(collapsed, false)).toBeLessThan(estimateLabelHalfHeight(full, false) / 2);
+  it('a closed chip is far smaller than the old full list', () => {
+    const closed = labelRowCount(splitLabelLines(label(28)), false);
+    expect(estimateLabelHalfHeight(closed, false)).toBeLessThan(estimateLabelHalfHeight(label(28).length, false) / 2);
   });
 });
