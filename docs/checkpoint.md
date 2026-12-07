@@ -6,6 +6,21 @@ Last updated: 2026-12-07
 
 ---
 
+# Checkpoint 37 (2026-12-07) - README screenshots
+
+Number note: PR #21 uses checkpoint 36. If this PR merges first, renumber this entry to 36.
+
+## What changed
+- docs/images/: four PNG screenshots (start screen, Connect to AWS dialog, demo topology with the Resilience Status panel, Transit Gateway route panel), about 148 KB in total.
+- README.md: topology image under the intro, a Screenshots section after Quick start, docs/ line in the project layout mentions the images.
+- Captured from the dev server with the built-in demo data (High Resiliency scenario) at 1440x900, then reduced to 256-color PNGs. No real account data. Nothing added to the app's dependencies, and docs/ stays out of the Docker image (.dockerignore).
+
+## Open items (carry forward)
+1. Searchable SSO account and role pickers (PR #21).
+2. Then: VPC route table box and its scroll shift on zoom out.
+
+---
+
 # Checkpoint 35 (2026-12-07) - Small-PR rule in CLAUDE.md
 
 ## What changed
