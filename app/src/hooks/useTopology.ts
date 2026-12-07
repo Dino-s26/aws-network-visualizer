@@ -12,6 +12,7 @@ import { analyzeTopology, getRecommendedGraph, groupTgwsByFeeders, FOCUSED_PUBLI
 import type { CombinedAssessment } from '../types/recommendations';
 import { filterTopologyByTags, getTagMatchIds, scopeTagRecommendations } from '../engine/tag-filter';
 import type { DxNode, TopologyData } from '../types/topology';
+import { applyManualPlacement } from '../utils/manual-placement';
 
 /**
  * Topology with every Site-to-Site VPN removed, for the "hide VPN" filter.
@@ -52,6 +53,7 @@ function rebuildFromTopology() {
     expandedHiddenAssocZone,
     nodeSizeOverrides,
     showUtilization,
+    manualPlacements,
     setCurrentGraph,
     setRecommendedGraph,
     setAssessment,
@@ -116,7 +118,8 @@ function rebuildFromTopology() {
     nodeSizeOverrides,
     showUtilization,
   };
-  const layoutNodes = applyLayout(nodesWithBadges, edges, layoutOptions);
+  // Cards the user moved and boxes they grew keep their place across relayouts.
+  const layoutNodes = applyManualPlacement(applyLayout(nodesWithBadges, edges, layoutOptions), manualPlacements);
   setCurrentGraph(tagOrphans(layoutNodes), edges);
 
   // Mark the tag matches themselves, so they read apart from the path context
@@ -153,7 +156,7 @@ function rebuildFromTopology() {
       }
     }
     const allEdges = [...edges, ...recEdges];
-    const layoutAll = applyLayout(combined, allEdges, layoutOptions);
+    const layoutAll = applyManualPlacement(applyLayout(combined, allEdges, layoutOptions), manualPlacements);
     const recNodeIds = new Set(recNodes.map((rn) => rn.id));
     const layoutCurrentForRec = tagOrphans(layoutAll.filter((n) => !recNodeIds.has(n.id)));
     const layoutRecNodes = layoutAll.filter((n) => recNodeIds.has(n.id));
@@ -229,12 +232,14 @@ export function useTopology() {
     const fetchId = ++fetchIdRef.current;
     const isLatest = () => fetchIdRef.current === fetchId;
 
-    const { credentials, useMock, mockScenario, clearUserEdges, clearHiddenEdges, clearEdgeReconnectOverrides, clearUserCustomerSites, clearHiddenCustomerSites, resetUtilization, resetVifRoutes } = useTopologyStore.getState();
+    const { credentials, useMock, mockScenario, clearManualPlacements, clearUserEdges, clearHiddenEdges, clearEdgeReconnectOverrides, clearUserCustomerSites, clearHiddenCustomerSites, resetUtilization, resetVifRoutes } = useTopologyStore.getState();
 
     // Refresh wipes user-drawn, hidden, and rewired edges plus user-added
     // and user-hidden Customer Data Center zones — node IDs may change after
     // a refetch, so any persisted customizations would render as stray zones
     // / edges or silently hide the wrong site.
+    // A new scan starts from the automatic layout again.
+    clearManualPlacements();
     clearUserEdges();
     clearHiddenEdges();
     clearEdgeReconnectOverrides();
