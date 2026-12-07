@@ -93,6 +93,7 @@ export function VpcPeerPanel({ peers, onClose, nodeId }: VpcPeerPanelProps) {
         left: screenX,
         width: panelWidth,
         maxHeight: 360 * z,
+        overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: light ? '#ffffff' : '#1a0f2e',
@@ -164,7 +165,7 @@ export function VpcPeerPanel({ peers, onClose, nodeId }: VpcPeerPanelProps) {
       </div>
 
       {/* Scrollable peer list */}
-      <div style={{ overflowY: 'auto', padding: `${8 * z}px ${10 * z}px` }}>
+      <div className="nowheel" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: `${8 * z}px ${10 * z}px` }}>
         {peers.length === 0 ? (
           <span style={{ color: light ? '#64748b' : '#94a3b8' }}>No peerings</span>
         ) : (

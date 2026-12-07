@@ -119,6 +119,7 @@ export function VpcRoutePanel({ routeTables, onClose, nodeId }: VpcRoutePanelPro
         left: screenX,
         width: panelWidth,
         maxHeight: 360 * z,
+        overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: light ? '#ffffff' : '#1a0f2e',
@@ -198,7 +199,9 @@ export function VpcRoutePanel({ routeTables, onClose, nodeId }: VpcRoutePanelPro
           borderBottom: `1px solid ${light ? '#e2e5ea' : 'rgba(139,92,246,0.15)'}`,
           flexShrink: 0,
           flexWrap: 'wrap',
-        }}>
+          maxHeight: 64 * z,
+          overflowY: 'auto',
+        }} className="nowheel">
           {routeTables.map((rt) => {
             const tab = rt.tags.Name || rt.routeTableId;
             const isMain = rt.isMain;
@@ -310,7 +313,7 @@ export function VpcRoutePanel({ routeTables, onClose, nodeId }: VpcRoutePanelPro
       )}
 
       {/* Scrollable route list */}
-      <div style={{ overflowY: 'auto', padding: `${8 * z}px ${10 * z}px` }}>
+      <div className="nowheel" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: `${8 * z}px ${10 * z}px` }}>
         {!selectedRt ? (
           <span style={{ color: light ? '#64748b' : '#94a3b8' }}>No route tables found</span>
         ) : selectedRt.routes.length === 0 ? (

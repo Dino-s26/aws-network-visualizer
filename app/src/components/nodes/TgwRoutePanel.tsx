@@ -38,6 +38,8 @@ export function TgwRoutePanel({ routeTables, onClose, nodeId }: TgwRoutePanelPro
   const selectedRt = routeTables.find(
     (rt) => (rt.routeTable.tags.Name || rt.routeTable.transitGatewayRouteTableId) === selectedTab,
   );
+  const [propsOpen, setPropsOpen] = useState(false);
+  const disabledCount = selectedRt?.propagations?.filter((p) => p.state !== 'enabled').length ?? 0;
 
   // Drag state — offset is the user's drag displacement from the anchor position
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -107,6 +109,7 @@ export function TgwRoutePanel({ routeTables, onClose, nodeId }: TgwRoutePanelPro
         left: screenX,
         width: 340 * z,
         maxHeight: 340 * z,
+        overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: light ? '#ffffff' : '#1a0f2e',
@@ -186,7 +189,9 @@ export function TgwRoutePanel({ routeTables, onClose, nodeId }: TgwRoutePanelPro
           borderBottom: `1px solid ${light ? '#e2e5ea' : 'rgba(139,92,246,0.15)'}`,
           flexShrink: 0,
           flexWrap: 'wrap',
-        }}>
+          maxHeight: 64 * z,
+          overflowY: 'auto',
+        }} className="nowheel">
           {tabNames.map((tab) => (
             <button
               key={tab}
@@ -263,37 +268,89 @@ export function TgwRoutePanel({ routeTables, onClose, nodeId }: TgwRoutePanelPro
               nothing — routes here must be static
             </span>
           ) : (
-            selectedRt.propagations.map((p) => {
-              const isDx = /direct-connect|dxgw/i.test(p.resourceType);
-              const enabled = p.state === 'enabled';
-              return (
-                <span
-                  key={p.transitGatewayAttachmentId}
-                  title={`${p.resourceType} ${p.resourceId} (${p.state})`}
+            <>
+              {/* One count chip that opens a short scroll list, so a table with many
+                  attachments can't push the route list out of the box. */}
+              <button
+                type="button"
+                aria-expanded={propsOpen}
+                aria-label={propsOpen ? 'Hide propagating attachments' : `Show ${selectedRt.propagations.length} propagating attachments`}
+                onClick={() => setPropsOpen((v) => !v)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 2 * z,
+                  fontSize: `${7.5 * z}px`,
+                  fontWeight: 600,
+                  borderRadius: 3 * z,
+                  padding: `0 ${4 * z}px`,
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: light ? '#8b5cf6' : '#a78bfa',
+                  backgroundColor: light ? 'rgba(139,92,246,0.08)' : 'rgba(139,92,246,0.15)',
+                }}
+              >
+                {selectedRt.propagations.length} attachment{selectedRt.propagations.length === 1 ? '' : 's'}
+                {disabledCount > 0 && ` (${disabledCount} off)`}
+                <svg
+                  width={7 * z}
+                  height={7 * z}
+                  style={{ transform: propsOpen ? 'rotate(180deg)' : undefined }}
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"
+                  strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+              {propsOpen && (
+                <div
+                  data-testid="tgw-propagation-list"
+                  className="nowheel"
                   style={{
-                    fontSize: `${7.5 * z}px`,
-                    fontWeight: isDx ? 700 : 500,
-                    borderRadius: 3 * z,
-                    padding: `0 ${3 * z}px`,
-                    backgroundColor: enabled
-                      ? (light ? 'rgba(34,197,94,0.1)' : 'rgba(34,197,94,0.18)')
-                      : (light ? 'rgba(245,158,11,0.12)' : 'rgba(245,158,11,0.2)'),
-                    color: enabled
-                      ? (light ? '#15803d' : '#4ade80')
-                      : (light ? '#b45309' : '#fbbf24'),
+                    flexBasis: '100%',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 3 * z,
+                    maxHeight: 64 * z,
+                    overflowY: 'auto',
+                    overscrollBehavior: 'contain',
                   }}
                 >
-                  {resourceTypeLabel(p.resourceType)}
-                  {!enabled && ` (${p.state})`}
-                </span>
-              );
-            })
+                  {selectedRt.propagations.map((p) => {
+                    const isDx = /direct-connect|dxgw/i.test(p.resourceType);
+                    const enabled = p.state === 'enabled';
+                    return (
+                      <span
+                        key={p.transitGatewayAttachmentId}
+                        title={`${p.resourceType} ${r(p.resourceId)} (${p.state})`}
+                        style={{
+                          fontSize: `${7.5 * z}px`,
+                          fontWeight: isDx ? 700 : 500,
+                          borderRadius: 3 * z,
+                          padding: `0 ${3 * z}px`,
+                          whiteSpace: 'nowrap',
+                          backgroundColor: enabled
+                            ? (light ? 'rgba(34,197,94,0.1)' : 'rgba(34,197,94,0.18)')
+                            : (light ? 'rgba(245,158,11,0.12)' : 'rgba(245,158,11,0.2)'),
+                          color: enabled
+                            ? (light ? '#15803d' : '#4ade80')
+                            : (light ? '#b45309' : '#fbbf24'),
+                        }}
+                      >
+                        {resourceTypeLabel(p.resourceType)}
+                        {!enabled && ` (${p.state})`}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
 
       {/* Scrollable route list for selected tab */}
-      <div style={{ overflowY: 'auto', padding: `${8 * z}px ${10 * z}px` }}>
+      <div className="nowheel" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: `${8 * z}px ${10 * z}px` }}>
         {!selectedRt ? (
           <span style={{ color: light ? '#64748b' : '#94a3b8' }}>No route tables found</span>
         ) : (
