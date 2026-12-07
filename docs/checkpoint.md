@@ -6,26 +6,28 @@ Last updated: 2026-12-07
 
 ---
 
-# Checkpoint 34 (2026-12-07) - SSO sign-in fix (portal vs backend URL)
+# Checkpoint 34 (2026-12-07) - SSO without a helper service, plus canvas UI fixes
 
 ## Cause
-- The Identity Center tab needs a helper service ("Backend URL"); AWS's OIDC endpoint refuses browser calls (CORS preflight to oidc.<region>.amazonaws.com returns 403), so the helper is genuinely required for in-browser sign-in. Its source is upstream's backend/ folder, which this fork never had; SETUP.md linked a missing folder.
-- Putting the access portal address in Backend URL gave "Couldn't reach the SSO backend", and an HTML answer surfaced as a JSON parse error. In the Docker image a helper on a non-amazonaws.com domain is also blocked by CSP with the same message.
+- SSO: AWS's sign-in endpoints (oidc.<region>.amazonaws.com, portal.sso.<region>.amazonaws.com) refuse browser CORS calls, so in-browser sign-in needed a separate helper ("Backend URL") that this fork never shipped. Pasting the portal address there gave "Couldn't reach the SSO backend".
+- UI (Dino's PR #18 comments): TGW route box listed every propagating attachment as a chip and overflowed; the VPC list zoomed the canvas instead of scrolling; the customer router card drew only a name; dragged cards snapped back on expand/collapse.
 
-## What changed (branch claude/fix-sso-signin-8bxqy2, PR #18; built 2026-12-05, rebased onto main b518652 on 2026-12-07)
-- New app/src/utils/sso-helpers.ts: isPortalUrl (*.awsapps.com, *.app.aws), portalMixUpMessage, parseExportedCredentials (env, set, PowerShell and JSON output of `aws configure export-credentials`; requires a session token).
-- SsoLoginFlow: two options. "AWS CLI" (default when no helper is known): shows `aws sso login` + `aws configure export-credentials --format env`, paste box, region; nothing saved. "SSO helper": the old device flow; Backend URL hidden when SSO_BACKEND_URL is set (shows the host in use); portal address in Backend URL shows a warning with a "Move it to Start URL" button and Connect does not call out.
-- sso-api.ts: getConfiguredBackendUrl; clearer unreachable message (portal mix-up, AllowedOrigins, SSO_BACKEND_URL / CSP_CONNECT_EXTRA); non-JSON answer reported as the wrong URL.
-- Docs: SETUP.md 3.1 describes both options; section 5 points to upstream's backend/ folder; README SSO_BACKEND_URL row. No new dependencies.
+## What changed (branch claude/fix-sso-signin-8bxqy2, PR #18; one commit per change)
+- b30a143 fix(sso): portal URL check and AWS CLI paste sign-in (sso-helpers.ts, parseExportedCredentials).
+- 2ce7dbb feat(sso): the container's nginx forwards /aws-sso/oidc/<region>/<op> and /aws-sso/portal/<region>/<op> to AWS (regex-checked region and op, POST/GET only, TLS verified, cookies and auth headers dropped, no logging, no-store). Vite dev/preview has the same routes. New sso-direct.ts runs the device flow through them; SSO_BACKEND_URL still wins when set. Sign-in now has two tabs: "AWS CLI (Temporary STS)" and "SSO"; the old three-box access key tab is gone. resolver.conf written at start from /etc/resolv.conf.
+- fix(ui) keep route boxes inside their frame: TGW "N attachments" chip opens a short scroll list; TGW, VPC, Cloud WAN and peering boxes clip to their height with scrolling tab rows and route lists.
+- fix(ui) VPC list and isolated TGW list marked nowheel, so wheel and trackpad scroll them.
+- fix(ui) customer router card shows ASN, peer IP and DX connection count (DX) or gateway id, state, ASN and IP (VPN), all through hide mode (utils/customer-router.ts).
+- fix(ui) utils/manual-placement.ts: dragged positions and grown box sizes are reapplied after each relayout, never shrinking below the new layout; cleared by refresh, new scan, sign-out or snapshot load.
+- Docs: SETUP.md 3.1 and 5, README SSO_BACKEND_URL row. No new dependencies.
 
 ## Verified
-- Workspace after rebase on b518652: lint clean, 112 files / 1575 tests pass (18 new), vite build OK. CI on the PR runs the image build.
+- Workspace: lint clean, 116 files / 1609 tests pass, vite build OK. nginx pass-through checked against AWS locally (bad region/op 404, wrong method 403, register 200, portal 401 JSON). CI runs the image build and /healthz.
 
 ## Open items (carry forward)
-1. User: try the AWS CLI option on a real Identity Center profile (and the helper option if one is deployed).
-2. Next: VPC fetchers, then reachability core v1.
-
----
+1. Dino: try SSO tab with real Identity Center through the container; check the four UI fixes in the browser.
+2. The container needs direct HTTPS to oidc and portal.sso hosts; behind a forward proxy use the AWS CLI tab.
+3. Next: VPC fetchers, then reachability core v1.
 
 # Checkpoint 33 (2026-12-07) - hide mode in the VPC list, prefix chip, IPv6 masking
 
