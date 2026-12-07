@@ -99,6 +99,47 @@ describe('SsoLoginFlow', () => {
     ]);
   });
 
+  it('searches accounts and roles when there are several', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(json({ clientId: 'cid', clientSecret: 'sec' }))
+      .mockResolvedValueOnce(json({ deviceCode: 'dev', userCode: 'ABCD-EFGH', verificationUri: 'v', verificationUriComplete: 'https://device.sso.us-east-1.amazonaws.com/?user_code=ABCD-EFGH', interval: 1, expiresIn: 60 }))
+      .mockResolvedValueOnce(json({ accessToken: 'tok' }))
+      .mockResolvedValueOnce(json({ accountList: [
+        { accountId: '111111111111', accountName: 'net-prod', emailAddress: 'a@x' },
+        { accountId: '222222222222', accountName: 'net-dev', emailAddress: 'b@x' },
+      ] }))
+      .mockResolvedValueOnce(json({ roleList: [
+        { roleName: 'ReadOnly', accountId: '222222222222' },
+        { roleName: 'NetworkAdmin', accountId: '222222222222' },
+      ] }));
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('open', vi.fn());
+    render(<SsoLoginFlow onConnect={vi.fn()} onCancel={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Start URL (access portal)'), { target: { value: 'https://my-org.awsapps.com/start' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1100);
+    });
+    expect(screen.getByLabelText('Account').textContent).toContain('Select an account...');
+    fireEvent.click(screen.getByLabelText('Account'));
+    const accountSearch = screen.getByRole('combobox', { name: 'Search accounts' });
+    fireEvent.change(accountSearch, { target: { value: '2222' } });
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    await act(async () => {
+      fireEvent.keyDown(accountSearch, { key: 'Enter' });
+    });
+    expect(screen.getByLabelText('Account').textContent).toContain('net-dev');
+    fireEvent.click(screen.getByLabelText('Role'));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Search roles' }), { target: { value: 'admin' } });
+    fireEvent.click(screen.getByRole('option', { name: /NetworkAdmin/ }));
+    expect(screen.getByLabelText('Role').textContent).toContain('NetworkAdmin');
+    expect(screen.getByRole('button', { name: 'Connect' }).hasAttribute('disabled')).toBe(false);
+    expect(fetchMock.mock.calls[4][0]).toBe('/aws-sso/portal/us-east-1/assignment/roles?account_id=222222222222&max_result=100');
+  });
+
   it('rejects a Start URL that is not https without calling out', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
