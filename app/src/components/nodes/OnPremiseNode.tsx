@@ -5,6 +5,7 @@ import { BaseNode } from './BaseNode';
 import { CustomerGatewayIcon } from './aws-icons';
 import { useTopologyStore } from '../../store/topology-store';
 import { useRedact } from '../../utils/redact';
+import { routerLines } from '../../utils/customer-router';
 
 export function OnPremiseNode({ id, data }: NodeProps) {
   const d = data as DxNodeData;
@@ -17,7 +18,9 @@ export function OnPremiseNode({ id, data }: NodeProps) {
   const removeUserOnPremise = useTopologyStore((s) => s.removeUserOnPremise);
   const hideOnPremise = useTopologyStore((s) => s.hideOnPremise);
 
-  const isUserCreated = (d.details as Record<string, string> | undefined)?.userCreated === 'true';
+  const details = (d.details ?? {}) as Record<string, string>;
+  const isUserCreated = details.userCreated === 'true';
+  const lines = routerLines(details, d.resourceId, r);
   const canShowButtons = !d.isRecommended && !isLocked && !isSimulating;
   const light = theme === 'light';
 
@@ -98,9 +101,9 @@ export function OnPremiseNode({ id, data }: NodeProps) {
       extraBottomHandles={[{ id: 'bottom', type: 'source' }]}
       topRightOverlay={overlay}
     >
-      {d.resourceId && (
-        <span className="text-[9px] text-slate-500 font-tech">{r(d.resourceId)}</span>
-      )}
+      {lines.map((line) => (
+        <span key={line} className="text-[9px] text-slate-500 font-tech truncate max-w-full" title={line}>{line}</span>
+      ))}
     </BaseNode>
   );
 }

@@ -16,6 +16,7 @@ import { refreshOwnTgwRouteTables } from '../api/ec2';
 import { fetchVifFailoverTests } from '../api/dx-tests';
 import { deserializeTopologyData, type SnapshotFile } from '../utils/snapshot';
 import { normalizeUserEdges } from '../utils/user-edges';
+import { recordPositions, recordSizes, type ManualPlacements } from '../utils/manual-placement';
 
 // Metadata exposed to the UI when an imported snapshot is being viewed.
 // Banner / TopBar read this to render the "Viewing imported snapshot" affordances.
@@ -110,6 +111,9 @@ interface TopologyStore {
   setMockScenario: (scenario: MockScenario) => void;
 
   updateNodePositions: (changes: { id: string; position: { x: number; y: number } }[]) => void;
+  /** Dragged positions and hand-grown box sizes, reapplied after every relayout (see utils/manual-placement). */
+  manualPlacements: ManualPlacements;
+  clearManualPlacements: () => void;
 
   expandedVpcGroups: Set<string>;
   toggleVpcGroup: (regionId: string) => void;
@@ -901,6 +905,7 @@ export const useTopologyStore = create<TopologyStore>((set, get) => ({
     get().resetVifRoutes();
     set({
       topologyData: null,
+      manualPlacements: new Map(),
       tagFilters: [],
       currentNodes: [],
       currentEdges: [],
@@ -1133,12 +1138,21 @@ export const useTopologyStore = create<TopologyStore>((set, get) => ({
       const currentNodes = updateList(state.currentNodes);
       const recommendedNodes = updateList(state.recommendedNodes);
       const recommendedCurrentNodes = updateList(state.recommendedCurrentNodes);
-      const patch: Partial<TopologyStore> = {};
+      const patch: Partial<TopologyStore> = {
+        manualPlacements: recordPositions(
+          state.manualPlacements,
+          changes,
+          [...state.currentNodes, ...state.recommendedNodes, ...state.recommendedCurrentNodes],
+        ),
+      };
       if (currentNodes !== state.currentNodes) patch.currentNodes = currentNodes;
       if (recommendedNodes !== state.recommendedNodes) patch.recommendedNodes = recommendedNodes;
       if (recommendedCurrentNodes !== state.recommendedCurrentNodes) patch.recommendedCurrentNodes = recommendedCurrentNodes;
       return patch;
     }),
+
+  manualPlacements: new Map(),
+  clearManualPlacements: () => set({ manualPlacements: new Map() }),
 
   expandedVpcGroups: new Set(),
   toggleVpcGroup: (regionId) =>
@@ -1774,6 +1788,10 @@ export const useTopologyStore = create<TopologyStore>((set, get) => ({
       const patch: Partial<TopologyStore> = {};
       if (currentNodes !== state.currentNodes) patch.currentNodes = currentNodes;
       if (recommendedCurrentNodes !== state.recommendedCurrentNodes) patch.recommendedCurrentNodes = recommendedCurrentNodes;
+      // Only a real change is remembered, so the measure-and-grow echo above can't loop.
+      if (patch.currentNodes || patch.recommendedCurrentNodes) {
+        patch.manualPlacements = recordSizes(state.manualPlacements, changes);
+      }
       return patch;
     }),
 
@@ -2008,7 +2026,11 @@ export const useTopologyStore = create<TopologyStore>((set, get) => ({
       };
       const currentNodes = updateList(state.currentNodes);
       const recommendedCurrentNodes = updateList(state.recommendedCurrentNodes);
-      const patch: Partial<TopologyStore> = {};
+      // A card dropped into another box goes back to its own box on relayout, so
+      // forget the position it had in the box it was dropped into.
+      const manualPlacements = new Map(state.manualPlacements);
+      manualPlacements.delete(nodeId);
+      const patch: Partial<TopologyStore> = { manualPlacements };
       if (currentNodes !== state.currentNodes) patch.currentNodes = currentNodes;
       if (recommendedCurrentNodes !== state.recommendedCurrentNodes) patch.recommendedCurrentNodes = recommendedCurrentNodes;
       return patch;
@@ -2250,6 +2272,7 @@ export const useTopologyStore = create<TopologyStore>((set, get) => ({
       // customer's screen.
       ...(file.redactedView ? { redactMode: true } : {}),
 
+      manualPlacements: new Map(),
       viewMode: view.viewMode,
       showLiveStatus: view.showLiveStatus,
       showUtilization: view.showUtilization,

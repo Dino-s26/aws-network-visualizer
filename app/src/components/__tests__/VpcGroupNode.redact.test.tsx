@@ -46,4 +46,11 @@ describe('VpcGroupNode table view', () => {
     // A plain name is not an identifier and stays readable.
     expect(screen.getByText('app-vpc')).toBeTruthy();
   });
+
+  it('scrolls the VPC list with the wheel instead of zooming the canvas', () => {
+    render(<VpcGroupNode {...props} />);
+    const scroller = screen.getByText('app-vpc').closest('.overflow-y-auto') as HTMLElement;
+    // React Flow skips wheel zoom on elements marked nowheel, so the list scrolls.
+    expect(scroller.classList.contains('nowheel')).toBe(true);
+  });
 });

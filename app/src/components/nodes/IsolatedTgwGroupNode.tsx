@@ -97,7 +97,7 @@ export function IsolatedTgwGroupNode({ data, id }: NodeProps) {
             action to expose to the keyboard. */}
         {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
         <div
-          className={`max-h-[400px] overflow-y-auto selectable-text${isLocked ? ' nodrag nopan' : ''}`}
+          className={`nowheel max-h-[400px] overflow-y-auto overscroll-contain selectable-text${isLocked ? ' nodrag nopan' : ''}`}
           onMouseDown={isLocked ? (e) => e.stopPropagation() : undefined}
           onPointerDown={isLocked ? (e) => e.stopPropagation() : undefined}
         >

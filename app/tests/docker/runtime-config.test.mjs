@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,9 +26,10 @@ function run(env = {}) {
   if (res.status !== 0) throw new Error(`script failed (${res.status}): ${res.stderr}`);
   const js = readFileSync(join(out, 'config.js'), 'utf8');
   const csp = readFileSync(join(out, 'csp.conf'), 'utf8');
+  const resolver = readFileSync(join(out, 'resolver.conf'), 'utf8');
   const win = {};
   new Function('window', js)(win); // must be valid JS that only sets window.__CONFIG__
-  return { win, cfg: win.__CONFIG__, js, csp };
+  return { win, cfg: win.__CONFIG__, js, csp, resolver };
 }
 
 const directive = (csp, name) => (csp.match(new RegExp(`${name} ([^;"]*)`)) || [])[1];
@@ -159,5 +160,31 @@ describe('csp.conf', () => {
     expect(csp.split('add_header').length - 1).toBe(1);
     expect(csp).not.toContain('X-Evil');
     expect(directive(csp, 'connect-src')).toContain('https://a.example.com');
+  });
+});
+
+describe('resolver.conf', () => {
+  function withResolv(text) {
+    const dir = mkdtempSync(join(tmpdir(), 'nwv-resolv-'));
+    dirs.push(dir);
+    const file = join(dir, 'resolv.conf');
+    writeFileSync(file, text);
+    return run({ RESOLV_CONF: file }).resolver;
+  }
+
+  it('uses the first nameserver from resolv.conf', () => {
+    expect(withResolv('search lan\nnameserver 127.0.0.11\nnameserver 10.0.0.2\n')).toBe(
+      'resolver 127.0.0.11 valid=300s ipv6=off;\nresolver_timeout 5s;\n',
+    );
+  });
+
+  it('brackets an IPv6 nameserver', () => {
+    expect(withResolv('nameserver fd00::1\n')).toContain('resolver [fd00::1] ');
+  });
+
+  it("falls back to Docker's DNS and cannot be used to inject directives", () => {
+    expect(withResolv('')).toContain('resolver 127.0.0.11 ');
+    const r = withResolv('nameserver 1.2.3.4;include /etc/passwd\n');
+    expect(r).toBe('resolver 127.0.0.11 valid=300s ipv6=off;\nresolver_timeout 5s;\n');
   });
 });

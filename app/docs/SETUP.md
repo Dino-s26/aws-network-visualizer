@@ -73,7 +73,10 @@ The recommended authentication method is **AWS IAM Identity Center (SSO)**. This
 - Independent rotation and revocation per user
 - No long-lived secrets to manage or share
 
-Click **Connect AWS → SSO** in the app and complete the OIDC device authorization flow. This requires the SSO backend — see [Section 5](#5-deploy-the-sso-backend-optional) for deployment instructions.
+Click **Connect AWS** in the app. The dialog has two tabs:
+
+- **AWS CLI (Temporary STS)**: run `aws sso login --profile <your-profile>`, then `aws configure export-credentials --profile <your-profile> --format env`, and paste the output. The JSON output of `aws sts get-session-token` or `aws sts assume-role` works too. The app reads the access key, secret and session token and saves nothing. Only temporary credentials (with a session token) are accepted.
+- **SSO**: enter the access portal address (**Start URL**, e.g. `https://<your-org>.awsapps.com/start`) and the **Identity Center region**, click Connect, approve in the AWS page that opens, then pick the account and role. AWS's sign-in endpoints do not answer browser CORS checks, so the app calls same-origin `/aws-sso/...` paths and its own server forwards them to `oidc.<region>.amazonaws.com` and `portal.sso.<region>.amazonaws.com`: nginx in the Docker image, the Vite server in `npm run dev` / `npm run preview`. No helper service is needed. The token and role credentials pass through that server on their way to the browser; nothing is logged or stored. The container needs direct HTTPS access to those two AWS hosts (it does not use an HTTP proxy); where that is not allowed, use the AWS CLI tab. A static host with no such pass-through (S3, GitHub Pages) needs the optional helper in [Section 5](#5-deploy-the-sso-backend-optional).
 
 ### 3.2 Alternative: Temporary Credentials
 
@@ -275,9 +278,9 @@ If chat returns "model access denied" or simply errors silently, this step is th
 
 ## 5. Deploy the SSO Backend (Optional)
 
-This section is required for the recommended **IAM Identity Center (SSO)** authentication flow. Skip only if your users will exclusively paste temporary credentials from the CLI into the app.
+Not needed for the Docker image or the Vite dev/preview server: they forward the SSO sign-in calls themselves (Section 3.1). Deploy this helper only when you host the static bundle somewhere that cannot forward requests (S3 + CloudFront, GitHub Pages) and still want the SSO tab. When `SSO_BACKEND_URL` / `VITE_SSO_BACKEND_URL` is set, the SSO tab uses the helper instead of the built-in route.
 
-The SSO backend is a small Lambda + HTTP API that handles the OIDC device-authorization flow on the SPA's behalf. The source lives in [`backend/`](../../backend/) and ships as an AWS SAM template.
+The SSO backend is a small Lambda + HTTP API that handles the OIDC device-authorization flow on the SPA's behalf. Its source is **not part of this repository or the Docker image**: it lives in the [`backend/`](https://github.com/aws-samples/sample-network-resilience-agent/tree/main/backend) folder of the upstream project and ships as an AWS SAM template. The commands below run in a clone of that upstream repository.
 
 > Can't install the AWS SAM CLI? You can deploy through the AWS CloudFormation console instead (you still build the Lambda artifact locally with npm). Jump to [Section 5.5](#55-alternative-deploy-via-the-aws-console-no-sam-cli).
 
@@ -289,7 +292,7 @@ The SSO backend is a small Lambda + HTTP API that handles the OIDC device-author
 
 ### 5.2 Build and deploy
 
-From the repo root:
+From the root of an upstream clone:
 
 ```bash
 cd backend
@@ -315,7 +318,7 @@ When the deploy completes, the stack outputs an `ApiUrl` of the form `https://<a
 There are two ways to give this URL to the SPA:
 
 - **Build-time**: set `VITE_SSO_BACKEND_URL` in `dx-visualizer/.env` before running `npm run build` or `npm run dev`. This bakes the URL into the bundle.
-- **Runtime**: leave `.env` empty and have each user paste the URL into **Settings → SSO Backend URL** the first time they sign in. The value is stored in browser localStorage.
+- **Runtime (Docker image)**: set `SSO_BACKEND_URL`; the container writes it into `/config.js` at start and adds its origin to the Content-Security-Policy.
 
 Build-time is more convenient for a single hosted SPA; runtime is better if you want one build to work against multiple backends.
 

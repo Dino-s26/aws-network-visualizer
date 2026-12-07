@@ -90,6 +90,7 @@ export function CloudWanRoutePanel({ segmentRoutes, onClose, nodeId }: CloudWanR
         left: screenX,
         width: 340 * z,
         maxHeight: 340 * z,
+        overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: light ? '#ffffff' : '#1a0f2e',
@@ -169,7 +170,9 @@ export function CloudWanRoutePanel({ segmentRoutes, onClose, nodeId }: CloudWanR
           borderBottom: `1px solid ${light ? '#e2e5ea' : 'rgba(139,92,246,0.15)'}`,
           flexShrink: 0,
           flexWrap: 'wrap',
-        }}>
+          maxHeight: 64 * z,
+          overflowY: 'auto',
+        }} className="nowheel">
           {segmentNames.map((seg) => (
             <button
               key={seg}
@@ -218,7 +221,7 @@ export function CloudWanRoutePanel({ segmentRoutes, onClose, nodeId }: CloudWanR
       )}
 
       {/* Scrollable route list grouped by edge location */}
-      <div style={{ overflowY: 'auto', padding: `${8 * z}px ${10 * z}px` }}>
+      <div className="nowheel" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: `${8 * z}px ${10 * z}px` }}>
         {filteredRoutes.length === 0 ? (
           <span style={{ color: light ? '#64748b' : '#94a3b8' }}>No routes found</span>
         ) : (
