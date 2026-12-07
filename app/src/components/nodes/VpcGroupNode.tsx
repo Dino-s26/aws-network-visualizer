@@ -123,7 +123,7 @@ export function VpcGroupNode({ data, id }: NodeProps) {
             action to expose to the keyboard. */}
         {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
         <div
-          className={`overflow-y-auto selectable-text${isLocked ? ' nodrag nopan' : ''}`}
+          className={`nowheel overflow-y-auto overscroll-contain selectable-text${isLocked ? ' nodrag nopan' : ''}`}
           // Cap + scroll from the SAME constant the layout engine reserves height
           // with (utils/constants → vpcTableHeight), so the node box and the
           // rendered table can never disagree and leave an empty gap.
