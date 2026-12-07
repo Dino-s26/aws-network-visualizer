@@ -164,3 +164,23 @@ describe('redactCommunity', () => {
     expect(redactCommunity(undefined, true)).toBe('');
   });
 });
+
+describe('redact (on) — IPv6', () => {
+  // Documentation range only (RFC 3849).
+  it('masks IPv6 prefixes, compressed and in full', () => {
+    expect(redact('2001:db8::/32', true)).toBe('••••:••••::/••');
+    expect(redact('route 2001:db8:0:1::/64 via tgw', true)).toBe('route ••••:••••::/•• via tgw');
+    expect(redact('::/0', true)).toBe('••••:••••::/••');
+  });
+
+  it('masks bare IPv6 addresses', () => {
+    expect(redact('peer 2001:db8::1 up', true)).toBe('peer ••••:••••::•••• up');
+    expect(redact('2001:0db8:85a3:0000:0000:8a2e:0370:7334', true)).toBe('••••:••••::••••');
+  });
+
+  it('leaves times, BGP communities and CSS or code double colons alone', () => {
+    for (const s of ['12:30:45', '7224:8100', 'p::before', 'std::map', '2026-12-07T06:21:22Z']) {
+      expect(redact(s, true), s).toBe(s);
+    }
+  });
+});

@@ -7,9 +7,13 @@ import { useTopologyStore } from '../../store/topology-store';
 import { useRecPathMuted } from './useRecPathMuted';
 import { VpcIcon } from './aws-icons';
 import { TagMarker } from './TagMarker';
+import { useRedact } from '../../utils/redact';
 
 export function VpcGroupNode({ data, id }: NodeProps) {
   const d = data as DxNodeData;
+  // Hide mode masks ids and CIDRs here too, so a screenshot or PNG export of the
+  // expanded list stays masked like every other card.
+  const r = useRedact();
   const toggleVpcGroupTable = useTopologyStore((s) => s.toggleVpcGroupTable);
   const toggleVpcGroup = useTopologyStore((s) => s.toggleVpcGroup);
   const vpcGroupViewMode = useTopologyStore((s) => s.vpcGroupViewMode);
@@ -153,14 +157,14 @@ export function VpcGroupNode({ data, id }: NodeProps) {
                 >
                   <td className={`px-2 py-1 ${theme === 'light' ? 'text-slate-700' : 'text-slate-300'}`}>
                     <div className="flex items-center gap-1 min-w-0">
-                      <span className="truncate" title={vpc.name}>{vpc.name}</span>
+                      <span className="truncate" title={r(vpc.name)}>{r(vpc.name)}</span>
                       {tagMatchIds?.has(vpc.vpcId) && <TagMarker color={border} />}
                       {vpc.crossAccount && (
                         <span className="shrink-0 text-[7px] px-1 rounded bg-amber-500/20 text-amber-400">X</span>
                       )}
                     </div>
                   </td>
-                  <td className={`px-2 py-1 font-mono whitespace-nowrap truncate ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`} title={vpc.cidr}>{vpc.cidr}</td>
+                  <td className={`px-2 py-1 font-mono whitespace-nowrap truncate ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`} title={r(vpc.cidr)}>{r(vpc.cidr)}</td>
                   <td className="px-2 py-1 whitespace-nowrap">
                     <span className={`inline-block w-1.5 h-1.5 rounded-full mr-1 ${vpc.state === 'available' ? 'bg-green-400' : 'bg-yellow-400'}`} />
                     <span className={theme === 'light' ? 'text-slate-600' : 'text-slate-400'}>{vpc.state}</span>

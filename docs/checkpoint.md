@@ -2,7 +2,33 @@
 
 Newest entry first. To add one: insert it directly under this note, above the current newest entry, number it one higher, and end it with a line containing only `---`. The baseline (checkpoints 1-3: goal, rules, layout) is at the bottom.
 
-Last updated: 2026-12-05
+Last updated: 2026-12-07
+
+---
+
+# Checkpoint 33 (2026-12-07) - hide mode in the VPC list, prefix chip, IPv6 masking
+
+Numbered 33 because the open SSO fix PR (#18) adds checkpoint 32.
+
+## Why (user test of the region picker build)
+- With CIDRs hidden, the expanded "N VPCs" group table still showed real CIDRs.
+- The "Allowed Prefixes" edge label listed 5 prefixes one per line plus "+N more"; too tall.
+- The user wants both fixed for the PNG image export too.
+
+## What changed (branch claude/project-thread-7gjyr9, draft PR)
+- components/nodes/VpcGroupNode.tsx: the table view now runs the CIDR, the name and their hover text through useRedact(), like every other card. It never did before.
+- edges/CustomEdge.tsx + utils/label-lines.ts: a label with 2 or more prefixes shows one "N prefixes" chip (styled like the Routes chip) where the list was; clicking it opens the prefixes as small mono chips, 2 per row, and the label scrolls past EXPANDED_MAX_HEIGHT. A single prefix stays a plain line. collapseLabelLines() is replaced by splitLabelLines() + labelRowCount(); the placement height estimate uses the new row count.
+- utils/redact.ts: hide mode now masks IPv6 prefixes and addresses too (it was IPv4 only). Needs "::" or all eight groups and two or more hex groups, so times, BGP communities, CSS (p::before) and code (std::map) are left alone. This also covers the HTML report, which masks its whole body with redact().
+- PNG export (hooks/useExportImage.ts) captures the live canvas, so both fixes carry into it unchanged. The chip is not in the export hide list, because the count is information.
+- Tests: components/__tests__/VpcGroupNode.redact.test.tsx (new), label-lines and redact tests updated.
+
+## Verified
+- Lint, tests and the image build run in CI (Docker test stage); results in the PR. Not run in the session workspace (no local npm install).
+- Not checked by eye in a browser: the chip layout and the PNG output. The user should check both on the next live test.
+
+## Open items (carry forward)
+1. User to test the build: VPC list hidden, chip look, PNG export.
+2. Next: VPC fetchers, then reachability core v1.
 
 ---
 
