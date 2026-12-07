@@ -70,7 +70,7 @@ export function WelcomeBanner({ dismissed, onDismiss, onUseDemo }: { dismissed: 
           Connect to AWS to begin
         </h2>
         <p className={`text-xs leading-relaxed ${light ? 'text-slate-500' : 'text-slate-400'}`}>
-          Sign in with Identity Center or an access key to discover your live Direct Connect topology,
+          Sign in with SSO or temporary AWS CLI credentials to discover your live Direct Connect topology,
           import a previously-exported snapshot, or keep exploring the demo scenario.
         </p>
         <button

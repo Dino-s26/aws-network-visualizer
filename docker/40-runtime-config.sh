@@ -2,6 +2,7 @@
 # Runs before nginx starts. Writes:
 #   /tmp/nwv/config.js  runtime settings read by the browser (window.__CONFIG__)
 #   /tmp/nwv/csp.conf   Content-Security-Policy header for nginx
+#   /tmp/nwv/resolver.conf  DNS resolver for the /aws-sso/ pass-through (from /etc/resolv.conf)
 # Every value is whitelisted to safe characters so env input cannot inject script or headers.
 set -eu
 set -f
@@ -60,4 +61,12 @@ for o in $(cleanw "${CSP_CONNECT_EXTRA:-}"); do add "$o"; done
 csp="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://*.amazonaws.com$extra; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 printf 'add_header Content-Security-Policy "%s" always;\n' "$csp" > "$OUT/csp.conf"
 
-echo "40-runtime-config: wrote $OUT/config.js and $OUT/csp.conf (bedrock=$enabled)"
+# nginx needs an explicit resolver for proxy_pass hosts built from variables.
+# Use the container's own DNS server (Docker's 127.0.0.11 on user-defined networks).
+ns="$(awk '/^nameserver/ { print $2; exit }' "${RESOLV_CONF:-/etc/resolv.conf}" 2>/dev/null || true)"
+# Accept only a plain IPv4 or IPv6 address; anything else falls back to Docker's DNS.
+printf '%s' "$ns" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$|^[0-9A-Fa-f:]*:[0-9A-Fa-f:]*$' || ns=127.0.0.11
+case "$ns" in *:*) ns="[$ns]" ;; esac
+printf 'resolver %s valid=300s ipv6=off;\nresolver_timeout 5s;\n' "$ns" > "$OUT/resolver.conf"
+
+echo "40-runtime-config: wrote $OUT/config.js, $OUT/csp.conf and $OUT/resolver.conf (bedrock=$enabled)"

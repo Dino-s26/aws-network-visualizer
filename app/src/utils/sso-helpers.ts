@@ -56,9 +56,10 @@ function build(values: Partial<Record<keyof ExportedCredentials, string>>): Expo
 }
 
 /**
- * Read the output of `aws configure export-credentials`. Accepts the env formats
- * (`export KEY=value`, `KEY=value`, `set KEY=value`, PowerShell `$Env:KEY="value"`)
- * and the default JSON (process) format. Returns null unless an access key, secret
+ * Read short-lived credentials printed by the AWS CLI. Accepts the env formats of
+ * `aws configure export-credentials` (`export KEY=value`, `KEY=value`, `set KEY=value`,
+ * PowerShell `$Env:KEY="value"`), its default JSON (process) format, and the JSON of
+ * `aws sts get-session-token` / `assume-role`. Returns null unless an access key, secret
  * and session token are all present: only short-lived credentials are accepted.
  */
 export function parseExportedCredentials(text: string): ExportedCredentials | null {
@@ -67,7 +68,9 @@ export function parseExportedCredentials(text: string): ExportedCredentials | nu
 
   if (trimmed.startsWith('{')) {
     try {
-      const obj = JSON.parse(trimmed) as Record<string, unknown>;
+      const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+      // `aws sts get-session-token` / `assume-role` wrap the keys in "Credentials".
+      const obj = (parsed.Credentials && typeof parsed.Credentials === 'object' ? parsed.Credentials : parsed) as Record<string, unknown>;
       const values: Partial<Record<keyof ExportedCredentials, string>> = {};
       for (const [k, field] of Object.entries(JSON_KEYS)) {
         if (typeof obj[k] === 'string') values[field] = obj[k] as string;
@@ -88,4 +91,19 @@ export function parseExportedCredentials(text: string): ExportedCredentials | nu
     values[field] = m[2].replace(/^(['"])(.*)\1$/, '$2');
   }
   return build(values);
+}
+
+/**
+ * Identity Center region from a newer-style access portal address
+ * (https://ssoins-xxxx.portal.<region>.app.aws). The older awsapps.com form has none.
+ */
+export function regionFromStartUrl(raw: string): string | null {
+  let host: string;
+  try {
+    host = new URL(raw.trim()).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  const m = /\.portal\.([a-z]{2}(?:-[a-z]+)+-[0-9]{1,2})\.app\.aws$/.exec(host);
+  return m ? m[1] : null;
 }

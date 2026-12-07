@@ -26,6 +26,7 @@ FROM nginxinc/nginx-unprivileged:stable-alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/headers.conf /etc/nginx/nwv/headers.conf
+COPY docker/sso-proxy.conf /etc/nginx/nwv/sso-proxy.conf
 COPY --chmod=755 docker/40-runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \

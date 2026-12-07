@@ -1,57 +1,39 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef } from 'react';
 import { useTopologyStore } from '../store/topology-store';
 import { useIsLight } from '../hooks/useTheme';
-import {
-  ssoStart,
-  ssoPoll,
-  ssoListAccounts,
-  ssoListRoles,
-  ssoConnect,
-  getSavedBackendUrl,
-  getConfiguredBackendUrl,
-  saveBackendUrl,
-  type SsoStartResult,
-  type SsoAccount,
-  type SsoRole,
-} from '../api/sso-api';
+import { getConfiguredBackendUrl, getSsoClient, type SsoStartResult, type SsoAccount, type SsoRole } from '../api/sso-api';
+import { regionFromStartUrl } from '../utils/sso-helpers';
 import { RegionSelect } from './RegionSelect';
-import { config } from '../utils/config';
-import { isPortalUrl, parseExportedCredentials, portalMixUpMessage } from '../utils/sso-helpers';
+import { SpokeAccountsField } from './SpokeAccountsField';
+import { credentialStyles, parseAccountIds } from './credential-styles';
 
 type Step = 'input' | 'authorizing' | 'selectAccount' | 'connecting' | 'error';
-
-// 'cli': paste short-lived credentials from `aws configure export-credentials`.
-// 'helper': in-browser device sign-in through the separately deployed SSO helper.
-type Mode = 'cli' | 'helper';
-
-const CLI_LOGIN = 'aws sso login --profile <your-profile>';
-const CLI_EXPORT = 'aws configure export-credentials --profile <your-profile> --format env';
-
 
 interface Props {
   onConnect: () => void;
   onCancel: () => void;
 }
 
+/**
+ * "SSO" tab: IAM Identity Center device sign-in. By default the calls go through this
+ * app's own server (nginx in the image, the Vite dev server locally), so no separate
+ * helper is needed; an external helper is used only when SSO_BACKEND_URL is set.
+ */
 export function SsoLoginFlow({ onConnect, onCancel }: Props) {
   const setCredentials = useTopologyStore((s) => s.setCredentials);
   const setHomeAccountName = useTopologyStore((s) => s.setHomeAccountName);
   const light = useIsLight();
+  const c = credentialStyles(light);
+  const api = getSsoClient();
+  const helperUrl = getConfiguredBackendUrl();
 
   const [step, setStep] = useState<Step>('input');
   const [error, setError] = useState('');
 
-  // Input step. A helper set by the deployment wins and hides the field.
-  const configuredBackend = getConfiguredBackendUrl();
-  const [backendUrl, setBackendUrl] = useState(() => configuredBackend || getSavedBackendUrl());
-  const [mode, setMode] = useState<Mode>(() => (configuredBackend || getSavedBackendUrl() ? 'helper' : 'cli'));
+  // Input step
   const [startUrl, setStartUrl] = useState('');
   const [ssoRegion, setSsoRegion] = useState('us-east-1');
-  const backendIsPortal = !configuredBackend && isPortalUrl(backendUrl);
-
-  // CLI step (nothing here is stored)
-  const [pasted, setPasted] = useState('');
-  const [cliRegion, setCliRegion] = useState(config.defaultRegion);
+  const [spokeRaw, setSpokeRaw] = useState('');
 
   // Authorizing step
   const [deviceInfo, setDeviceInfo] = useState<SsoStartResult | null>(null);
@@ -65,47 +47,37 @@ export function SsoLoginFlow({ onConnect, onCancel }: Props) {
   const [selectedRole, setSelectedRole] = useState('');
   const [loadingRoles, setLoadingRoles] = useState(false);
 
-  // Multi-account enrichment
-  const [showEnrich, setShowEnrich] = useState(false);
-  const [spokeAccountsRaw, setSpokeAccountsRaw] = useState('');
+  const inputCls = c.input;
+  const labelCls = c.label;
+  const btnPrimary = c.btnPrimary;
+  const btnSecondary = c.btnSecondary;
 
-  const inputCls = `w-full border rounded-lg px-3 py-2 text-sm transition-colors focus:outline-none ${
-    light
-      ? 'bg-white border-slate-200 text-slate-700 placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-400/15'
-      : 'bg-slate-700 border-slate-600 text-white focus:border-blue-500'
-  }`;
-  const labelCls = `block text-xs font-medium mb-1.5 ${light ? 'text-slate-600' : 'text-slate-400'}`;
-  const hintCls = `text-[11px] ${light ? 'text-slate-500' : 'text-slate-400'}`;
-  const codeCls = `text-[10px] font-mono rounded-md px-2.5 py-2 overflow-x-auto whitespace-pre select-all ${
-    light ? 'bg-slate-100 text-slate-700' : 'bg-slate-900/60 text-slate-200'
-  }`;
-  const btnPrimary = `flex-1 text-sm font-medium rounded-lg py-2.5 transition-colors ${
-    light ? 'bg-blue-500 text-white shadow-sm hover:bg-blue-600' : 'bg-blue-600 text-white hover:bg-blue-500'
-  }`;
-  const btnSecondary = `flex-1 text-sm font-medium rounded-lg py-2.5 transition-colors ${
-    light ? 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
-  }`;
-
-  const handleError = useCallback((msg: string) => {
+  const handleError = (msg: string) => {
     setError(msg);
     setStep('error');
-  }, []);
+  };
+
+  const handleStartUrlChange = (value: string) => {
+    setStartUrl(value);
+    const region = regionFromStartUrl(value);
+    if (region) setSsoRegion(region);
+  };
 
   // Load the roles available for an account. Driven from the paths that pick an
   // account (the dropdown, and the single-account auto-select below) rather than
   // from an effect on selectedAccountId. The token is a parameter because
   // handleStart has it in hand before the accessToken state update is applied.
-  const loadRoles = useCallback((accountId: string, token: string) => {
+  const loadRoles = (accountId: string, token: string) => {
     setLoadingRoles(true);
     setSelectedRole('');
-    ssoListRoles(ssoRegion, token, accountId, backendUrl.trim())
-      .then(({ roles: r }) => {
+    api.listRoles(ssoRegion, token, accountId)
+      .then((r) => {
         setRoles(r);
         if (r.length === 1) setSelectedRole(r[0].roleName);
       })
       .catch((err) => handleError(err instanceof Error ? err.message : 'Failed to load roles'))
       .finally(() => setLoadingRoles(false));
-  }, [ssoRegion, backendUrl, handleError]);
+  };
 
   const handleAccountChange = (accountId: string) => {
     setSelectedAccountId(accountId);
@@ -114,59 +86,21 @@ export function SsoLoginFlow({ onConnect, onCancel }: Props) {
     if (accountId) loadRoles(accountId, accessToken);
   };
 
-  const parseSpokeAccounts = () => {
-    const ids = showEnrich ? spokeAccountsRaw.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean) : [];
-    return ids.length ? ids : undefined;
-  };
-
-  // Connect with credentials pasted from the AWS CLI
-  const handleCliConnect = () => {
-    const creds = parseExportedCredentials(pasted);
-    if (!creds) {
-      return handleError(
-        "Couldn't find AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_SESSION_TOKEN in the pasted text. Paste the whole output of the export-credentials command.",
-      );
-    }
-    setPasted('');
-    setCredentials({
-      accessKeyId: creds.accessKeyId,
-      secretAccessKey: creds.secretAccessKey,
-      sessionToken: creds.sessionToken,
-      region: cliRegion,
-      authMethod: 'accessKey',
-      spokeAccounts: parseSpokeAccounts(),
-    });
-    onConnect();
-  };
-
-  // Move a portal address typed into Backend URL to where it belongs
-  const moveToStartUrl = () => {
-    setStartUrl(backendUrl.trim());
-    setBackendUrl('');
-  };
-
   // Start SSO flow
   const handleStart = async () => {
-    if (!backendUrl.trim()) return handleError('Backend URL is required');
-    if (backendIsPortal) return handleError(portalMixUpMessage(backendUrl.trim()));
-    if (!startUrl.trim()) return handleError('SSO Start URL is required');
+    const url = startUrl.trim();
+    if (!url) return handleError('Start URL is required');
+    if (!/^https:\/\//i.test(url)) return handleError('Start URL must start with https://, e.g. https://my-org.awsapps.com/start');
 
-    if (!configuredBackend) {
-      try {
-        saveBackendUrl(backendUrl.trim());
-      } catch (err) {
-        return handleError(err instanceof Error ? err.message : 'Invalid backend URL');
-      }
-    }
     setStep('authorizing');
     cancelRef.current = false;
 
     try {
-      const result = await ssoStart(startUrl.trim(), ssoRegion, backendUrl.trim());
+      const result = await api.start(url, ssoRegion);
       setDeviceInfo(result);
 
       // Open verification URL in new tab
-      window.open(result.verificationUriComplete, '_blank');
+      window.open(result.verificationUriComplete, '_blank', 'noopener,noreferrer');
 
       // Start polling
       const interval = (result.interval || 5) * 1000;
@@ -179,11 +113,10 @@ export function SsoLoginFlow({ onConnect, onCancel }: Props) {
         elapsed += interval;
 
         try {
-          const poll = await ssoPoll(ssoRegion, result.clientId, result.deviceCode, backendUrl.trim());
+          const poll = await api.poll(ssoRegion, result);
           if (poll.status === 'success' && poll.accessToken) {
             setAccessToken(poll.accessToken);
-            // Fetch accounts
-            const { accounts: accts } = await ssoListAccounts(ssoRegion, poll.accessToken, backendUrl.trim());
+            const accts = await api.listAccounts(ssoRegion, poll.accessToken);
             setAccounts(accts);
             // Clear any account/role picked under the PREVIOUS token. Re-entering
             // this flow via "Try Again" keeps the component mounted, so without
@@ -202,8 +135,9 @@ export function SsoLoginFlow({ onConnect, onCancel }: Props) {
             return;
           }
         } catch (pollErr) {
-          if ((pollErr as { message?: string }).message?.includes('expired')) {
-            handleError('Authorization expired. Please try again.');
+          const msg = (pollErr as { message?: string }).message ?? '';
+          if (/expired|denied/i.test(msg)) {
+            handleError(msg);
             return;
           }
           // Ignore transient errors during polling
@@ -230,8 +164,7 @@ export function SsoLoginFlow({ onConnect, onCancel }: Props) {
     if (!selectedAccountId || !selectedRole) return;
     setStep('connecting');
     try {
-      const creds = await ssoConnect(ssoRegion, accessToken, selectedAccountId, selectedRole, backendUrl.trim());
-      const spokeAccounts = parseSpokeAccounts();
+      const creds = await api.connect(ssoRegion, accessToken, selectedAccountId, selectedRole);
       const selectedAccount = accounts.find((a) => a.accountId === selectedAccountId);
       setHomeAccountName(selectedAccount?.accountName ?? null);
       setCredentials({
@@ -246,7 +179,7 @@ export function SsoLoginFlow({ onConnect, onCancel }: Props) {
           accountId: selectedAccountId,
           roleName: selectedRole,
         },
-        spokeAccounts,
+        spokeAccounts: parseAccountIds(spokeRaw),
       });
       onConnect();
     } catch (err) {
@@ -258,130 +191,31 @@ export function SsoLoginFlow({ onConnect, onCancel }: Props) {
   if (step === 'input') {
     return (
       <div className="space-y-3">
-        <div role="radiogroup" aria-label="Sign-in method" className={`flex gap-1 p-1 rounded-lg ${light ? 'bg-slate-100' : 'bg-slate-900/40'}`}>
-          {([
-            ['cli', 'AWS CLI'],
-            ['helper', 'SSO helper'],
-          ] as const).map(([m, label]) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={mode === m}
-              onClick={() => setMode(m)}
-              className={`flex-1 text-xs py-1.5 rounded-md transition-colors ${
-                mode === m
-                  ? light ? 'bg-white text-slate-700 shadow-sm' : 'bg-slate-700 text-white'
-                  : light ? 'text-slate-500 hover:text-slate-700' : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div>
+          <label htmlFor="sso-start-url" className={labelCls}>Start URL (access portal)</label>
+          <input
+            id="sso-start-url"
+            type="url"
+            value={startUrl}
+            onChange={(e) => handleStartUrlChange(e.target.value)}
+            className={inputCls}
+            placeholder="https://my-org.awsapps.com/start"
+          />
         </div>
-
-        {mode === 'cli' ? (
-          <>
-            <p className={hintCls}>
-              Sign in with your Identity Center profile, then paste the output of the second command. Nothing is saved.
-            </p>
-            <pre className={codeCls}>{`${CLI_LOGIN}\n${CLI_EXPORT}`}</pre>
-            <div>
-              <label htmlFor="sso-cli-output" className={labelCls}>Command output</label>
-              <textarea
-                id="sso-cli-output"
-                value={pasted}
-                onChange={(e) => setPasted(e.target.value)}
-                rows={4}
-                spellCheck={false}
-                autoComplete="off"
-                className={`${inputCls} font-mono text-[11px]`}
-                placeholder={'export AWS_ACCESS_KEY_ID=...\nexport AWS_SECRET_ACCESS_KEY=...\nexport AWS_SESSION_TOKEN=...'}
-              />
-            </div>
-            <div>
-              <label htmlFor="sso-cli-region" className={labelCls}>Region</label>
-              <RegionSelect id="sso-cli-region" value={cliRegion} onChange={setCliRegion} light={light} className={inputCls} />
-            </div>
-          </>
-        ) : (
-          <>
-            {configuredBackend ? (
-              <p className={hintCls}>
-                Using SSO helper: <span className="font-mono">{new URL(configuredBackend).host}</span>
-              </p>
-            ) : (
-              <div>
-                <label htmlFor="sso-backend-url" className={labelCls}>Backend URL (SSO helper)</label>
-                <input
-                  id="sso-backend-url"
-                  type="url"
-                  value={backendUrl}
-                  onChange={(e) => setBackendUrl(e.target.value)}
-                  className={inputCls}
-                  placeholder="https://abc123.execute-api.us-east-1.amazonaws.com"
-                />
-                {backendIsPortal ? (
-                  <div role="alert" className={`text-[11px] mt-1.5 ${light ? 'text-amber-700' : 'text-amber-400'}`}>
-                    That is your access portal address, which goes in Start URL.{' '}
-                    <button type="button" onClick={moveToStartUrl} className="underline">
-                      Move it to Start URL
-                    </button>
-                  </div>
-                ) : (
-                  <p className="text-[10px] mt-1.5 text-slate-500">
-                    The helper is a small service you deploy from the upstream project&apos;s backend folder. Without one, use AWS CLI.
-                  </p>
-                )}
-              </div>
-            )}
-            <div>
-              <label htmlFor="sso-start-url" className={labelCls}>Start URL (access portal)</label>
-              <input
-                id="sso-start-url"
-                type="url"
-                value={startUrl}
-                onChange={(e) => setStartUrl(e.target.value)}
-                className={inputCls}
-                placeholder="https://my-org.awsapps.com/start"
-              />
-            </div>
-            <div>
-              <label htmlFor="sso-region" className={labelCls}>Identity Center region</label>
-              <RegionSelect id="sso-region" value={ssoRegion} onChange={setSsoRegion} light={light} className={inputCls} />
-            </div>
-          </>
-        )}
-
-        <div className={`border-t pt-3 mt-1 ${light ? 'border-slate-200/80' : 'border-slate-700'}`}>
-          <button
-            type="button"
-            onClick={() => setShowEnrich(!showEnrich)}
-            className={`flex items-center gap-1.5 text-xs transition-colors ${light ? 'text-slate-500 hover:text-slate-700' : 'text-slate-400 hover:text-slate-300'}`}
-          >
-            <span className={`transition-transform ${showEnrich ? 'rotate-90' : ''}`}>&#9654;</span>
-            Multi-Account VPC Discovery (optional)
-          </button>
-          {showEnrich && (
-            <div className="mt-2">
-              <label htmlFor="sso-spoke-accounts" className={labelCls}>Spoke Account IDs</label>
-              <input
-                id="sso-spoke-accounts"
-                type="text"
-                value={spokeAccountsRaw}
-                onChange={(e) => setSpokeAccountsRaw(e.target.value)}
-                className={inputCls}
-                placeholder="222222222222, 333333333333"
-              />
-              <p className="text-[10px] mt-1.5 text-slate-500">
-                Comma-separated. The app assumes a role in each account to fetch VPC names and CIDRs.
-              </p>
-            </div>
+        <div>
+          <label htmlFor="sso-region" className={labelCls}>Identity Center region</label>
+          <RegionSelect id="sso-region" value={ssoRegion} onChange={setSsoRegion} light={light} className={inputCls} />
+        </div>
+        <p className={c.hint}>
+          {helperUrl ? (
+            <>Sign-in goes through the SSO helper at <span className="font-mono">{new URL(helperUrl).host}</span>.</>
+          ) : (
+            <>Connect opens the AWS approval page in a new tab. Sign-in calls pass through this app&apos;s own server; nothing is stored.</>
           )}
-        </div>
-
+        </p>
+        <SpokeAccountsField id="sso-spoke-accounts" value={spokeRaw} onChange={setSpokeRaw} light={light} />
         <div className="flex gap-2 pt-2">
-          <button onClick={mode === 'cli' ? handleCliConnect : handleStart} className={btnPrimary}>
+          <button onClick={handleStart} className={btnPrimary}>
             Connect
           </button>
           <button onClick={onCancel} className={btnSecondary}>

@@ -1,10 +1,40 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { describeUnreachableBackend, ssoStart } from '../sso-api';
 
-afterEach(() => vi.unstubAllGlobals());
+const cfg = vi.hoisted(() => ({ ssoBackendUrl: '' }));
+vi.mock('../../utils/config', async (orig) => {
+  const real = (await orig()) as { config: object };
+  return { ...real, config: new Proxy(real.config, { get: (t, k) => (k === 'ssoBackendUrl' ? cfg.ssoBackendUrl : Reflect.get(t, k)) }) };
+});
+
+import { describeUnreachableBackend, getConfiguredBackendUrl, getSsoClient } from '../sso-api';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  cfg.ssoBackendUrl = '';
+});
+
+describe('getSsoClient', () => {
+  it('uses the built-in route unless the deployment set a helper', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ accountList: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await getSsoClient().listAccounts('us-east-1', 'tok');
+    expect(fetchMock.mock.calls[0][0]).toMatch(/^\/aws-sso\/portal\/us-east-1\//);
+
+    cfg.ssoBackendUrl = 'https://helper.example.com/';
+    expect(getConfiguredBackendUrl()).toBe('https://helper.example.com');
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ accounts: [] }), { status: 200 }));
+    await getSsoClient().listAccounts('us-east-1', 'tok');
+    expect(fetchMock.mock.calls[1][0]).toBe('https://helper.example.com/auth/sso/accounts');
+  });
+
+  it('ignores a helper URL that is not HTTPS', () => {
+    cfg.ssoBackendUrl = 'http://helper.example.com';
+    expect(getConfiguredBackendUrl()).toBe('');
+  });
+});
 
 describe('describeUnreachableBackend', () => {
-  it('explains a portal address in the backend field', () => {
+  it('explains a portal address used as the helper', () => {
     expect(describeUnreachableBackend('https://my-org.awsapps.com/start')).toContain('goes in Start URL');
   });
 
@@ -12,33 +42,17 @@ describe('describeUnreachableBackend', () => {
     const msg = describeUnreachableBackend('https://helper.example.com');
     expect(msg).toContain("Couldn't reach the SSO backend at https://helper.example.com");
     expect(msg).toContain('SSO_BACKEND_URL');
-    expect(msg).toContain('CSP_CONNECT_EXTRA');
-  });
-
-  it('tells a local dev to start the helper', () => {
-    expect(describeUnreachableBackend('http://localhost:3001')).toContain('npm run dev');
   });
 });
 
-describe('post error handling', () => {
-  it('reports a network failure with the actionable message', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
-    await expect(ssoStart('https://x.awsapps.com/start', 'us-east-1', 'https://helper.example.com')).rejects.toThrow(
-      "Couldn't reach the SSO backend",
-    );
-  });
-
-  it('reports a non-JSON answer as the wrong URL, not a parse error', async () => {
+describe('external helper errors', () => {
+  it('reports a non-JSON answer as the wrong URL, and passes helper errors through', async () => {
+    cfg.ssoBackendUrl = 'https://helper.example.com';
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html></html>', { status: 200 })));
-    await expect(ssoStart('https://x.awsapps.com/start', 'us-east-1', 'https://helper.example.com')).rejects.toThrow(
-      'answered (HTTP 200) but not like the SSO helper',
-    );
-  });
-
-  it('passes the helper error text through', async () => {
+    await expect(getSsoClient().start('https://x.awsapps.com/start', 'us-east-1')).rejects.toThrow('not like the SSO helper');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'Origin not allowed' }), { status: 403 })));
-    await expect(ssoStart('https://x.awsapps.com/start', 'us-east-1', 'https://helper.example.com')).rejects.toThrow(
-      'Origin not allowed',
-    );
+    await expect(getSsoClient().start('https://x.awsapps.com/start', 'us-east-1')).rejects.toThrow('Origin not allowed');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await expect(getSsoClient().start('https://x.awsapps.com/start', 'us-east-1')).rejects.toThrow("Couldn't reach the SSO backend");
   });
 });

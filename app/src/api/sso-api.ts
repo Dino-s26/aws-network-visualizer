@@ -1,8 +1,9 @@
 import { config } from '../utils/config';
 import { isPortalUrl, portalMixUpMessage } from '../utils/sso-helpers';
+import * as direct_ from './sso-direct';
 
 // Reject anything that isn't HTTPS, except http://localhost / 127.0.0.1 for dev.
-// Prevents an attacker who can write localStorage from redirecting SSO traffic
+// Guards the deployment setting so a bad value cannot redirect SSO traffic
 // (and the AWS credentials it returns) to an arbitrary server.
 function isAllowedBackendUrl(raw: string): boolean {
   let parsed: URL;
@@ -22,27 +23,9 @@ function sanitizeBackendUrl(raw: string | null | undefined): string {
   return isAllowedBackendUrl(trimmed) ? trimmed : '';
 }
 
-/** Backend URL set by the deployment (SSO_BACKEND_URL / VITE_SSO_BACKEND_URL), or ''. */
+/** Optional external SSO helper set by the deployment (SSO_BACKEND_URL / VITE_SSO_BACKEND_URL), or ''. */
 export function getConfiguredBackendUrl(): string {
   return sanitizeBackendUrl(config.ssoBackendUrl);
-}
-
-const getBackendUrl = (): string => {
-  const fromEnv = getConfiguredBackendUrl();
-  if (fromEnv) return fromEnv;
-  return sanitizeBackendUrl(localStorage.getItem('ssoBackendUrl'));
-};
-
-export function getSavedBackendUrl(): string {
-  return sanitizeBackendUrl(localStorage.getItem('ssoBackendUrl'));
-}
-
-export function saveBackendUrl(url: string) {
-  const trimmed = url.replace(/\/+$/, '');
-  if (!isAllowedBackendUrl(trimmed)) {
-    throw new Error('Backend URL must be HTTPS (or http://localhost for dev)');
-  }
-  localStorage.setItem('ssoBackendUrl', trimmed);
 }
 
 // Build an actionable message for the case where fetch() rejects outright —
@@ -64,8 +47,8 @@ export function describeUnreachableBackend(base: string): string {
   return `Couldn't reach the SSO backend at ${base}. ${fix}`;
 }
 
-async function post<T>(path: string, body: Record<string, unknown>, backendUrl?: string): Promise<T> {
-  const base = backendUrl?.replace(/\/+$/, '') || getBackendUrl();
+async function post<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  const base = getConfiguredBackendUrl();
   if (!base) throw new Error('SSO backend URL is not configured');
 
   let resp: Response;
@@ -103,6 +86,8 @@ async function post<T>(path: string, body: Record<string, unknown>, backendUrl?:
 
 export interface SsoStartResult {
   clientId: string;
+  /** Present for the built-in route; the external helper keeps it server-side. */
+  clientSecret?: string;
   deviceCode: string;
   userCode: string;
   verificationUri: string;
@@ -135,22 +120,30 @@ export interface SsoCredentials {
   expiration: number;
 }
 
-export function ssoStart(startUrl: string, ssoRegion: string, backendUrl?: string) {
-  return post<SsoStartResult>('/auth/sso/start', { startUrl, ssoRegion }, backendUrl);
-}
+// External helper API (upstream's backend/), used only when SSO_BACKEND_URL is set.
+const helper = {
+  start: (startUrl: string, ssoRegion: string) => post<SsoStartResult>('/auth/sso/start', { startUrl, ssoRegion }),
+  poll: (ssoRegion: string, start: SsoStartResult) =>
+    post<SsoPollResult>('/auth/sso/poll', { ssoRegion, clientId: start.clientId, deviceCode: start.deviceCode }),
+  listAccounts: async (ssoRegion: string, accessToken: string) =>
+    (await post<{ accounts: SsoAccount[] }>('/auth/sso/accounts', { ssoRegion, accessToken })).accounts,
+  listRoles: async (ssoRegion: string, accessToken: string, accountId: string) =>
+    (await post<{ roles: SsoRole[] }>('/auth/sso/roles', { ssoRegion, accessToken, accountId })).roles,
+  connect: (ssoRegion: string, accessToken: string, accountId: string, roleName: string) =>
+    post<SsoCredentials>('/auth/sso/connect', { ssoRegion, accessToken, accountId, roleName }),
+};
 
-export function ssoPoll(ssoRegion: string, clientId: string, deviceCode: string, backendUrl?: string) {
-  return post<SsoPollResult>('/auth/sso/poll', { ssoRegion, clientId, deviceCode }, backendUrl);
-}
+export type SsoClient = typeof helper;
 
-export function ssoListAccounts(ssoRegion: string, accessToken: string, backendUrl?: string) {
-  return post<{ accounts: SsoAccount[] }>('/auth/sso/accounts', { ssoRegion, accessToken }, backendUrl);
-}
+const direct: SsoClient = {
+  start: direct_.ssoStart,
+  poll: direct_.ssoPoll,
+  listAccounts: direct_.ssoListAccounts,
+  listRoles: direct_.ssoListRoles,
+  connect: direct_.ssoConnect,
+};
 
-export function ssoListRoles(ssoRegion: string, accessToken: string, accountId: string, backendUrl?: string) {
-  return post<{ roles: SsoRole[] }>('/auth/sso/roles', { ssoRegion, accessToken, accountId }, backendUrl);
-}
-
-export function ssoConnect(ssoRegion: string, accessToken: string, accountId: string, roleName: string, backendUrl?: string) {
-  return post<SsoCredentials>('/auth/sso/connect', { ssoRegion, accessToken, accountId, roleName }, backendUrl);
+/** The built-in route through this app's own server, unless the deployment set an external helper. */
+export function getSsoClient(): SsoClient {
+  return getConfiguredBackendUrl() ? helper : direct;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPortalUrl, parseExportedCredentials, portalMixUpMessage } from '../sso-helpers';
+import { isPortalUrl, parseExportedCredentials, portalMixUpMessage, regionFromStartUrl } from '../sso-helpers';
 
 describe('isPortalUrl', () => {
   it('spots access portal addresses', () => {
@@ -45,10 +45,23 @@ describe('parseExportedCredentials', () => {
     expect(parseExportedCredentials(json)).toEqual(want);
   });
 
+  it('reads the JSON of aws sts get-session-token / assume-role', () => {
+    const json = JSON.stringify({ Credentials: { AccessKeyId: 'ASIAEXAMPLE', SecretAccessKey: 'secret/+=', SessionToken: 'tok==', Expiration: '2026-12-05T16:00:00Z' }, AssumedRoleUser: {} });
+    expect(parseExportedCredentials(json)).toEqual({ ...want, expiration: Date.parse('2026-12-05T16:00:00Z') });
+  });
+
   it('rejects incomplete or long-lived credentials', () => {
     expect(parseExportedCredentials('export AWS_ACCESS_KEY_ID=AKIA\nexport AWS_SECRET_ACCESS_KEY=s')).toBeNull();
     expect(parseExportedCredentials('{"AccessKeyId":"A","SecretAccessKey":"s"}')).toBeNull();
     expect(parseExportedCredentials('{broken')).toBeNull();
     expect(parseExportedCredentials('   ')).toBeNull();
+  });
+});
+
+describe('regionFromStartUrl', () => {
+  it('reads the region from a newer portal address only', () => {
+    expect(regionFromStartUrl('https://ssoins-7223abc.portal.ap-southeast-3.app.aws')).toBe('ap-southeast-3');
+    expect(regionFromStartUrl('https://my-org.awsapps.com/start')).toBeNull();
+    expect(regionFromStartUrl('nonsense')).toBeNull();
   });
 });
