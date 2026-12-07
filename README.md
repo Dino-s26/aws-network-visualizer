@@ -15,6 +15,8 @@ Interactive AWS network topology viewer: discover your VPC, Transit Gateway, VPN
 >
 > **Before you try it on a real account:** use short-lived, read-only credentials and read the [Security model](#security-model).
 
+![Demo topology with the Resilience Status panel open](docs/images/topology.png)
+
 ## Quick start (Docker)
 ```
 docker build -f docker/Dockerfile -t aws-network-visualizer .
@@ -34,6 +36,17 @@ Hardened run (read-only filesystem, no extra privileges):
 docker run --rm --read-only --tmpfs /tmp --cap-drop ALL \
   --security-opt no-new-privileges:true -p 127.0.0.1:8080:8080 aws-network-visualizer
 ```
+
+## Screenshots
+All screenshots use the built-in demo data (High Resiliency scenario), not a real account.
+
+| Start screen | Connect to AWS |
+|---|---|
+| ![Start screen with Connect AWS, Import snapshot and Use demo data](docs/images/start.png) | ![Connect to AWS dialog with the AWS CLI and SSO tabs](docs/images/connect.png) |
+
+Transit Gateway route table opened on the canvas:
+
+![Transit Gateway route table panel on the demo topology](docs/images/routes.png)
 
 ## Build script
 `docker/build-image.sh` does the build for you: it runs lint and the unit tests in a container, builds the image, and with `--run` starts it hardened on `127.0.0.1:8080` and waits until `/healthz` answers. It works with Docker, Podman or nerdctl (for example Colima), picked with `--engine` or `$CONTAINER_ENGINE`, otherwise the first one found.
@@ -113,7 +126,7 @@ app/                web application (React, TypeScript, Vite)
 app/docs/           setup guide, IAM policy, CloudFront headers policy
 docker/             Dockerfile, nginx config, runtime config script, build-image.sh
 docker-compose.yml  compose equivalent of the run command
-docs/               checkpoint log and project notes (CLAUDE.md)
+docs/               checkpoint log, project notes (CLAUDE.md) and README screenshots (images/)
 .github/workflows/  CI
 references/         optional, git-ignored: clone upstream here to compare
 ```

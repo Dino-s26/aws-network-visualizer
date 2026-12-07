@@ -6,6 +6,18 @@ Last updated: 2026-12-07
 
 ---
 
+# Checkpoint 37 (2026-12-07) - README screenshots
+
+## What changed
+- docs/images/: four PNG screenshots (start screen, Connect to AWS dialog, demo topology with the Resilience Status panel, Transit Gateway route panel), about 148 KB in total.
+- README.md: topology image under the intro, a Screenshots section after Quick start, docs/ line in the project layout mentions the images.
+- Captured from the dev server with the built-in demo data (High Resiliency scenario) at 1440x900, then reduced to 256-color PNGs. No real account data. Nothing added to the app's dependencies, and docs/ stays out of the Docker image (.dockerignore).
+
+## Open items (carry forward)
+1. Next PR: VPC route table box and its scroll shift on zoom out.
+
+---
+
 # Checkpoint 36 (2026-12-07) - Searchable SSO account and role pickers
 
 ## What changed
