@@ -42,6 +42,11 @@ Follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.
 - Breaking change: `!` after the type or scope (`feat(config)!: rename SCAN_SCOPE`), or a `BREAKING CHANGE:` footer.
 - PR titles must follow it too: `main` uses squash merges, so the PR title becomes the commit on `main`.
 
+## Keep changes small
+- One focused change per PR. Don't bundle unrelated fixes; queue them as their own PRs.
+- The user merges and verifies each PR before the next one starts.
+- When a PR gets more commits, add one PR comment per commit (short SHA and what it changes) so the change can be tracked.
+
 ## Architecture notes
 - Static SPA, no app server. The browser calls AWS with credentials the user enters; nothing is stored server-side. Credentials are never persisted; localStorage holds UI preferences only.
 - Runtime config: container env -> `docker/40-runtime-config.sh` (whitelists characters) -> `/tmp/nwv/config.js` (window.__CONFIG__) and `/tmp/nwv/csp.conf`. `app/src/utils/config.ts` precedence: runtime > VITE_* build env > defaults. nginx sends the CSP and security headers; the CSP meta tag is stripped at image build.

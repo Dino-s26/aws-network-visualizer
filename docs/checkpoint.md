@@ -6,6 +6,17 @@ Last updated: 2026-12-07
 
 ---
 
+# Checkpoint 35 (2026-12-07) - Small-PR rule in CLAUDE.md
+
+## What changed
+- docs/CLAUDE.md: new "Keep changes small" section after the commit convention. One focused change per PR, no bundled fixes, the user merges and verifies before the next PR, and one PR comment per follow-up commit with its SHA.
+
+## Open items (carry forward)
+1. Next PR: searchable SSO account and role pickers, like the region picker.
+2. Then: VPC route table box and its scroll shift on zoom out.
+
+---
+
 # Checkpoint 34 (2026-12-07) - SSO without a helper service, plus canvas UI fixes
 
 ## Cause
