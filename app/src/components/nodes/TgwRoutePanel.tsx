@@ -1,9 +1,9 @@
-import { useCallback, useRef, useState, useEffect } from 'react';
+import { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useReactFlow, useViewport } from '@xyflow/react';
 import type { TgwRouteTableWithRoutes } from '../../types/aws-resources';
 import { useTopologyStore } from '../../store/topology-store';
 import { useRedact } from '../../utils/redact';
+import { useAnchoredPanel } from './useAnchoredPanel';
 
 interface TgwRoutePanelProps {
   routeTables: TgwRouteTableWithRoutes[];
@@ -27,8 +27,7 @@ export function TgwRoutePanel({ routeTables, onClose, nodeId }: TgwRoutePanelPro
   const theme = useTopologyStore((s) => s.theme);
   const r = useRedact();
   const light = theme === 'light';
-  const { getNode } = useReactFlow();
-  const viewport = useViewport();
+  const { position, zoom: z, onDragStart } = useAnchoredPanel(nodeId, 340);
 
   // Tab state — each route table is a tab
   const tabNames = routeTables.map((rt) => rt.routeTable.tags.Name || rt.routeTable.transitGatewayRouteTableId);
@@ -41,61 +40,12 @@ export function TgwRoutePanel({ routeTables, onClose, nodeId }: TgwRoutePanelPro
   const [propsOpen, setPropsOpen] = useState(false);
   const disabledCount = selectedRt?.propagations?.filter((p) => p.state !== 'enabled').length ?? 0;
 
-  // Drag state — offset is the user's drag displacement from the anchor position
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const dragRef = useRef<{ startX: number; startY: number; startOffX: number; startOffY: number } | null>(null);
-
   const stopProp = useCallback((e: React.SyntheticEvent) => {
     e.stopPropagation();
   }, []);
 
-  // Native pointer listeners for dragging
-  useEffect(() => {
-    const onMove = (e: PointerEvent) => {
-      if (!dragRef.current) return;
-      const dx = e.clientX - dragRef.current.startX;
-      const dy = e.clientY - dragRef.current.startY;
-      setOffset({ x: dragRef.current.startOffX + dx, y: dragRef.current.startOffY + dy });
-    };
-    const onUp = () => { dragRef.current = null; };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
-  }, []);
-
-  const onDragStart = useCallback((e: React.PointerEvent) => {
-    // Only drag from the header bar, not from scrollable content
-    e.stopPropagation();
-    e.preventDefault();
-    dragRef.current = { startX: e.clientX, startY: e.clientY, startOffX: offset.x, startOffY: offset.y };
-  }, [offset]);
-
-  const node = getNode(nodeId);
-  if (!node) return null;
-
-  // Compute absolute position by walking up the parent chain
-  let absX = node.position.x;
-  let absY = node.position.y;
-  let current = node;
-  while (current.parentId) {
-    const parent = getNode(current.parentId);
-    if (!parent) break;
-    absX += parent.position.x;
-    absY += parent.position.y;
-    current = parent as typeof current;
-  }
-
-  const nodeWidth = node.measured?.width ?? node.width ?? 160;
-  const nodeHeight = node.measured?.height ?? node.height ?? 60;
-  const z = viewport.zoom;
-
-  // Screen position of the panel — aligned to right edge of node + user drag offset
+  if (!position) return null;
   const panelWidth = 340 * z;
-  const screenX = (absX + nodeWidth) * z + viewport.x - panelWidth + offset.x;
-  const screenY = (absY + nodeHeight) * z + viewport.y + 4 + offset.y;
 
   const panelContent = (
     // onClick here only isolates the panel from the React Flow canvas underneath;
@@ -105,9 +55,9 @@ export function TgwRoutePanel({ routeTables, onClose, nodeId }: TgwRoutePanelPro
     <div
       className="fixed tgw-route-scroll"
       style={{
-        top: screenY,
-        left: screenX,
-        width: 340 * z,
+        top: position.top,
+        left: position.left,
+        width: panelWidth,
         maxHeight: 340 * z,
         overflow: 'hidden',
         display: 'flex',

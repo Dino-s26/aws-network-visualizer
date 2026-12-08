@@ -8,6 +8,7 @@ vi.mock('@xyflow/react', () => ({
   useViewport: () => ({ x: 0, y: 0, zoom: 1 }),
   useReactFlow: () => ({
     getNode: () => ({ position: { x: 0, y: 0 }, measured: { width: 160, height: 60 } }),
+    flowToScreenPosition: (p: { x: number; y: number }) => p,
   }),
 }));
 
