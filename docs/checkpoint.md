@@ -2,7 +2,21 @@
 
 Newest entry first. To add one: insert it directly under this note, above the current newest entry, number it one higher, and end it with a line containing only `---`. The baseline (checkpoints 1-3: goal, rules, layout) is at the bottom.
 
-Last updated: 2026-12-07
+Last updated: 2026-12-08
+
+---
+
+# Checkpoint 38 (2026-12-08) - Route panels stay on their card when zooming
+
+## What changed
+- New app/src/components/nodes/useAnchoredPanel.ts: one shared hook for the floating VPC route table, TGW route table and VPC peering boxes. It places the box with React Flow's flowToScreenPosition, which includes the canvas's place on the page (below the top bar, beside the split pane), and keeps the drag offset in canvas units.
+- Cause of the drift: the boxes are fixed-position portals. Their position left out the canvas offset, and a dragged box kept its drag distance in screen pixels. Both stayed the same size while the card scaled, so the box slid away from its card on zoom.
+- VpcRoutePanel, TgwRoutePanel and VpcPeerPanel now use the hook; their copied drag and position code is gone. Look and behaviour are otherwise unchanged.
+- Tests: new useAnchoredPanel test (canvas offset, drag then zoom); TgwRoutePanel test mock gains flowToScreenPosition.
+
+## Open items (carry forward)
+1. Cloud WAN route panel and DXGW route diff panel still use the old position math; same fix if wanted.
+2. "Topology may be incomplete" banner when the only failures are SCP-blocked regions.
 
 ---
 
