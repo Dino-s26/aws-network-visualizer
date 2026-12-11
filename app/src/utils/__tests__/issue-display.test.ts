@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { FetchIssue } from '../../types/topology';
 import { classifyIssue, guidanceFor } from '../fetch-issues';
-import { COMPACT_AT, describeGroup, groupIssues, issueRegion, maskIdentifiers } from '../issue-display';
+import { COMPACT_AT, describeGroup, groupIssues, issueRegion, maskIdentifiers, policySkippedRegions } from '../issue-display';
 
 // All identifiers are made up: account 111122223333, org 999988887777, example.com.
 const CALLER = 'arn:aws:sts::111122223333:assumed-role/AWSReservedSSO_Demo_0123456789abcdef/jane.doe@example.com';
@@ -171,5 +171,49 @@ describe('maskIdentifiers', () => {
   it('is idempotent', () => {
     const once = maskIdentifiers(scp('ec2:DescribeVpcs'));
     expect(maskIdentifiers(once)).toBe(once);
+  });
+});
+
+describe('policySkippedRegions', () => {
+  // Labels as fetch-topology.ts writes them for one region.
+  const REGION_CALLS = ['VPCs', 'VpnGateways', 'TransitGateways', 'TGWAttachments', 'VpcPeerings', 'VpcRouteTables', 'CustomerGateways'];
+  const blocked = (region: string, calls = REGION_CALLS) =>
+    calls.map((c) => failed(`${region}/${c}`, scp(`ec2:Describe${c}`)));
+
+  it('returns the region when a whole region is denied by an SCP', () => {
+    expect(policySkippedRegions(blocked('ap-southeast-1'))).toEqual(['ap-southeast-1']);
+  });
+
+  it('lists several blocked regions, sorted', () => {
+    expect(policySkippedRegions([...blocked('sa-east-1'), ...blocked('ap-southeast-1')])).toEqual([
+      'ap-southeast-1',
+      'sa-east-1',
+    ]);
+  });
+
+  it('is null for no issues', () => {
+    expect(policySkippedRegions([])).toBeNull();
+  });
+
+  it('is null when an SCP block is mixed with an IAM error', () => {
+    expect(policySkippedRegions([...blocked('ap-southeast-1'), failed('us-east-1/VpcRouteTables', NO_POLICY)])).toBeNull();
+  });
+
+  it('is null when a role restriction is mixed in', () => {
+    expect(policySkippedRegions([...blocked('ap-southeast-1'), failed('ap-southeast-1/Subnets', BOUNDARY)])).toBeNull();
+  });
+
+  it('is null when anything was truncated', () => {
+    expect(
+      policySkippedRegions([...blocked('ap-southeast-1'), { label: 'Health: issues', kind: 'truncated', message: 'stopped after 25 pages' }]),
+    ).toBeNull();
+  });
+
+  it('is null when only part of a region is blocked (its VPC call loaded)', () => {
+    expect(policySkippedRegions(blocked('ap-southeast-1', ['VpnConnections', 'CustomerGateways']))).toBeNull();
+  });
+
+  it('is null for an SCP block on a global call', () => {
+    expect(policySkippedRegions([failed('CloudWanCoreNetworks', scp('networkmanager:ListCoreNetworks'))])).toBeNull();
   });
 });

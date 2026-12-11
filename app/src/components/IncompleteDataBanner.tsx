@@ -4,7 +4,7 @@ import { useIsLight } from '../hooks/useTheme';
 import { COLORS } from '../utils/colors';
 import type { TopologyData } from '../types/topology';
 import { summariseIssues, guidanceFor } from '../utils/fetch-issues';
-import { COMPACT_AT, describeGroup, groupIssues, maskIdentifiers } from '../utils/issue-display';
+import { COMPACT_AT, describeGroup, groupIssues, maskIdentifiers, policySkippedRegions } from '../utils/issue-display';
 
 /**
  * Persistent notice that the loaded topology is missing data.
@@ -33,6 +33,12 @@ import { COMPACT_AT, describeGroup, groupIssues, maskIdentifiers } from '../util
  * the per-call rows are tucked behind a button once there are more than
  * COMPACT_AT. Messages are shown with account and identity details masked, since
  * this banner is the thing people screenshot; a toggle reveals the raw text.
+ *
+ * Calm variant: when the only failures are whole regions denied by an
+ * organization policy (see policySkippedRegions), nothing in scope is missing,
+ * so it becomes a neutral one-line "skipped" note that starts collapsed. A
+ * permanent amber warning for a region the organization never allows teaches
+ * the user to ignore the amber one. Any other failure keeps the warning.
  */
 export function IncompleteDataBanner() {
   const topologyData = useTopologyStore((s) => s.topologyData);
@@ -41,9 +47,10 @@ export function IncompleteDataBanner() {
   const light = useIsLight();
 
   // Keyed on the topology object rather than a bare boolean so a refresh or an
-  // account switch re-expands it for the new context.
-  const [collapsedFor, setCollapsedFor] = useState<TopologyData | null>(null);
-  const collapsed = topologyData != null && collapsedFor === topologyData;
+  // account switch resets it for the new context: the warning re-expands, the
+  // calm note starts collapsed.
+  const [toggledFor, setToggledFor] = useState<TopologyData | null>(null);
+  const toggled = topologyData != null && toggledFor === topologyData;
   // Same keying: a new load starts with the list closed and identifiers masked.
   const [listFor, setListFor] = useState<TopologyData | null>(null);
   const [revealFor, setRevealFor] = useState<TopologyData | null>(null);
@@ -51,6 +58,8 @@ export function IncompleteDataBanner() {
   const reveal = topologyData != null && revealFor === topologyData;
 
   const issues = topologyData?.fetchIssues ?? [];
+  const skipped = policySkippedRegions(issues);
+  const collapsed = skipped ? !toggled : toggled;
 
   // App.tsx already owns the full-screen error and loading states; don't stack.
   if (isLoading || error) return null;
@@ -64,9 +73,10 @@ export function IncompleteDataBanner() {
   const hasMasked = issues.some((i) => maskIdentifiers(i.message) !== i.message);
 
   const amber = COLORS.severity.warning;
+  const accent = skipped ? (light ? '#94A3B8' : COLORS.dark.textMuted) : amber;
   const smallButton: CSSProperties = {
     background: 'transparent',
-    border: `1px solid ${amber}`,
+    border: `1px solid ${accent}`,
     borderRadius: 4,
     color: 'inherit',
     cursor: 'pointer',
@@ -76,31 +86,41 @@ export function IncompleteDataBanner() {
 
   return (
     <div
-      role="alert"
+      role={skipped ? 'status' : 'alert'}
       style={{
-        background: light ? '#FFFBEB' : 'rgba(120, 53, 15, 0.35)',
-        border: `1px solid ${amber}`,
+        background: skipped
+          ? light
+            ? '#F8FAFC'
+            : 'rgba(30, 41, 59, 0.85)'
+          : light
+            ? '#FFFBEB'
+            : 'rgba(120, 53, 15, 0.35)',
+        border: `1px solid ${accent}`,
         borderRadius: 8,
         padding: '10px 12px',
         maxWidth: 460,
         maxHeight: 'calc(100vh - 140px)',
         overflowY: 'auto',
         fontSize: 12,
-        color: light ? '#78350F' : '#FDE68A',
+        color: skipped ? (light ? '#334155' : COLORS.dark.text) : light ? '#78350F' : '#FDE68A',
         boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
         backdropFilter: 'blur(4px)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span aria-hidden style={{ color: amber, fontSize: 14 }}>
-          ⚠
-        </span>
+        {!skipped && (
+          <span aria-hidden style={{ color: amber, fontSize: 14 }}>
+            ⚠
+          </span>
+        )}
         <strong style={{ flex: 1, fontSize: 12.5 }}>
-          Topology may be incomplete — {summariseIssues(issues)}
+          {skipped
+            ? `${skipped.join(', ')} skipped: blocked by your organization policy`
+            : `Topology may be incomplete — ${summariseIssues(issues)}`}
         </strong>
         <button
           type="button"
-          onClick={() => setCollapsedFor(collapsed ? null : (topologyData ?? null))}
+          onClick={() => setToggledFor(toggled ? null : (topologyData ?? null))}
           aria-expanded={!collapsed}
           style={smallButton}
         >
@@ -113,9 +133,11 @@ export function IncompleteDataBanner() {
           {/* Stated before the list, because the list alone reads as a
               cosmetic gap rather than a reason to distrust the score. */}
           <div style={{ marginTop: 6, lineHeight: 1.45 }}>
-            Resiliency scores and exported reports may be inaccurate — a resource
-            that failed to load is indistinguishable from one that does not
-            exist, so some checks may report no finding rather than “unknown”.
+            {skipped
+              ? `Scores and exported reports cover the regions that loaded. To stop scanning ${
+                  skipped.length === 1 ? 'it, leave it' : 'them, leave them'
+                } out of the region scope.`
+              : 'Resiliency scores and exported reports may be inaccurate — a resource that failed to load is indistinguishable from one that does not exist, so some checks may report no finding rather than “unknown”.'}
           </div>
 
           {groups.length > 0 && (

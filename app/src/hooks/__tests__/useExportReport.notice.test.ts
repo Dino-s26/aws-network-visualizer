@@ -100,3 +100,35 @@ describe('exported report carries the incomplete-data warning', () => {
     expect(html).toContain('class="incomplete-data"');
   });
 });
+
+describe('exported report for regions skipped by an organization policy', () => {
+  const scp = (action: string) =>
+    `User: arn:aws:sts::111122223333:assumed-role/Demo/jane.doe@example.com is not authorized to perform: ${action} with an explicit deny in a service control policy: arn:aws:organizations::999988887777:policy/o-demo123456/service_control_policy/p-demo1234`;
+  const region = (r: string): FetchIssue[] =>
+    ['VPCs', 'VpcRouteTables', 'TransitGateways'].map((c) => ({ label: `${r}/${c}`, kind: 'failed', message: scp(`ec2:Describe${c}`) }));
+
+  it('says the region was skipped, without the incomplete-data warning', () => {
+    const html = renderIncompleteDataNoticeHtml(topologyWith(region('ap-southeast-1')));
+    expect(html).toContain('Regions skipped: ap-southeast-1.');
+    expect(html).toContain('class="regions-skipped"');
+    expect(html).not.toContain('incomplete data');
+    expect(html).not.toContain('optimistic');
+    expect(html).not.toContain('role="alert"');
+    // Nothing identifying leaves in the report.
+    for (const secret of ['111122223333', '999988887777', 'jane.doe@example.com', 'o-demo123456']) {
+      expect(html).not.toContain(secret);
+    }
+  });
+
+  it('keeps the warning when an SCP block is mixed with another failure', () => {
+    const html = renderIncompleteDataNoticeHtml(
+      topologyWith([
+        ...region('ap-southeast-1'),
+        { label: 'us-east-1/VpcRouteTables', kind: 'failed', message: 'not authorized to perform: ec2:DescribeRouteTables' },
+      ]),
+    );
+    expect(html).toContain('incomplete data');
+    expect(html).toContain('role="alert"');
+    expect(html).not.toContain('regions-skipped');
+  });
+});
