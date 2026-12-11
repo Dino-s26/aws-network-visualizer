@@ -28,6 +28,7 @@ With Compose (same hardened settings, also localhost only):
 ```
 docker compose up --build
 ```
+To change settings with Compose, copy `.env.example` to `.env` and uncomment what you need; Compose passes it to the container. The file is optional and ignored by git and the Docker build. This needs Docker Compose 2.24 or later.
 
 > **About image tags:** there are no releases yet. `aws-network-visualizer` (or `:dev`) is simply what you built last, not a version. Build from a known commit if you need to reproduce a result.
 
@@ -58,7 +59,7 @@ docker/build-image.sh --dry-run       # print the commands, run nothing
 ```
 Other options: `--tag NAME:TAG`, `--no-cache`, `--platform linux/amd64`. A second tag with the git commit is added automatically. `--run` replaces a container with the same `--name`.
 
-## Configuration (all optional, set with `-e NAME=value`)
+## Configuration (all optional, set with `-e NAME=value` or in `.env` with Compose)
 | Variable | Default | Purpose |
 |---|---|---|
 | `BEDROCK_ENABLED` | `false` | Show the Amazon Bedrock chat assistant (exact value `true`) |

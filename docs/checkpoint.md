@@ -6,6 +6,18 @@ Last updated: 2026-12-11
 
 ---
 
+# Checkpoint 40 (2026-12-11) - Compose reads an optional .env file
+
+## What changed
+- docker-compose.yml: the commented `environment:` list is replaced by `env_file` with `path: .env` and `required: false`, so Compose passes a local `.env` to the container and runs fine without one (needs Docker Compose 2.24+). The hardcoded `BEDROCK_ENABLED: "false"` is gone; 40-runtime-config.sh already defaults Bedrock to off.
+- New root .env.example: every runtime variable that 40-runtime-config.sh reads, commented out with its default. `.env` stays ignored by .gitignore and .dockerignore.
+- README: one line under the Compose quick start, and the Configuration heading mentions `.env`.
+
+## Open items (carry forward)
+1. Cloud WAN route panel and DXGW route diff panel still use the old position math; same fix if wanted.
+
+---
+
 # Checkpoint 39 (2026-12-11) - Calm note for regions skipped by an organization policy
 
 ## What changed
