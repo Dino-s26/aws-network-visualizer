@@ -2247,9 +2247,9 @@ export function renderIncompleteDataNoticeHtml(topology: TopologyData): string {
   if (skipped) {
     return `
   <section class="regions-skipped">
-    <p><strong>Regions skipped: ${escapeHtml(skipped.join(', '))}.</strong> Blocked by an
-    organization policy (a service control policy), so they were not scanned.
-    Scores and counts cover the regions that loaded.</p>
+    <p><strong>Skipped: some regions are blocked by your organization policy.</strong>
+    Not scanned: ${escapeHtml(skipped.join(', '))}. Scores and counts cover the
+    regions that loaded.</p>
   </section>`;
   }
 

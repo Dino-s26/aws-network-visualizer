@@ -31,7 +31,7 @@ describe('IncompleteDataBanner: regions skipped by an organization policy', () =
   it('shows a calm, collapsed note instead of the warning', () => {
     setTopology(blocked('ap-southeast-1'));
     const { container } = render(<IncompleteDataBanner />);
-    expect(screen.getByText('ap-southeast-1 skipped: blocked by your organization policy')).toBeTruthy();
+    expect(screen.getByText('Skipped: some regions are blocked by your organization policy. See Details.')).toBeTruthy();
     expect(screen.getByRole('status')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(container.textContent).not.toContain('Topology may be incomplete');
@@ -55,10 +55,15 @@ describe('IncompleteDataBanner: regions skipped by an organization policy', () =
     expect(container.textContent).not.toContain('jane.doe@example.com');
   });
 
-  it('names every skipped region', () => {
+  it('keeps the headline short and lists each region under Details', () => {
     setTopology([...blocked('sa-east-1'), ...blocked('ap-southeast-1')]);
-    render(<IncompleteDataBanner />);
-    expect(screen.getByText('ap-southeast-1, sa-east-1 skipped: blocked by your organization policy')).toBeTruthy();
+    const { container } = render(<IncompleteDataBanner />);
+    expect(screen.getByText('Skipped: some regions are blocked by your organization policy. See Details.')).toBeTruthy();
+    expect(container.textContent).not.toContain('sa-east-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    expect(screen.getByText(/Blocked by an organization policy: 14 calls across 2 regions/)).toBeTruthy();
+    expect(container.textContent).toContain('ap-southeast-1 (7)');
+    expect(container.textContent).toContain('sa-east-1 (7)');
   });
 
   it('keeps the warning when an SCP block is mixed with an IAM error', () => {
@@ -73,7 +78,7 @@ describe('IncompleteDataBanner: regions skipped by an organization policy', () =
     render(<IncompleteDataBanner />);
     expect(screen.getByRole('alert')).toBeTruthy();
     expect(screen.getByText(/Topology may be incomplete — 8 resources failed to load/)).toBeTruthy();
-    expect(screen.queryByText(/skipped: blocked by your organization policy/)).toBeNull();
+    expect(screen.queryByText(/Skipped: some regions are blocked/)).toBeNull();
   });
 
   it('keeps the warning when only part of a region is blocked', () => {

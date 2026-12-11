@@ -109,7 +109,9 @@ describe('exported report for regions skipped by an organization policy', () => 
 
   it('says the region was skipped, without the incomplete-data warning', () => {
     const html = renderIncompleteDataNoticeHtml(topologyWith(region('ap-southeast-1')));
-    expect(html).toContain('Regions skipped: ap-southeast-1.');
+    expect(html).toContain('Skipped: some regions are blocked by your organization policy.');
+    // The report has no Details button, so it names the regions itself.
+    expect(html).toContain('Not scanned: ap-southeast-1.');
     expect(html).toContain('class="regions-skipped"');
     expect(html).not.toContain('incomplete data');
     expect(html).not.toContain('optimistic');

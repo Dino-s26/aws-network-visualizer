@@ -36,7 +36,9 @@ import { COMPACT_AT, describeGroup, groupIssues, maskIdentifiers, policySkippedR
  *
  * Calm variant: when the only failures are whole regions denied by an
  * organization policy (see policySkippedRegions), nothing in scope is missing,
- * so it becomes a neutral one-line "skipped" note that starts collapsed. A
+ * so it becomes a neutral one-line "Skipped" note that starts collapsed. The
+ * headline names no regions, so it stays short however many are blocked;
+ * Details lists each region and call. A
  * permanent amber warning for a region the organization never allows teaches
  * the user to ignore the amber one. Any other failure keeps the warning.
  */
@@ -115,7 +117,7 @@ export function IncompleteDataBanner() {
         )}
         <strong style={{ flex: 1, fontSize: 12.5 }}>
           {skipped
-            ? `${skipped.join(', ')} skipped: blocked by your organization policy`
+            ? 'Skipped: some regions are blocked by your organization policy. See Details.'
             : `Topology may be incomplete — ${summariseIssues(issues)}`}
         </strong>
         <button

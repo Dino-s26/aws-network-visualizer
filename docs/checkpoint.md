@@ -10,9 +10,9 @@ Last updated: 2026-12-11
 
 ## What changed
 - New policySkippedRegions() in app/src/utils/issue-display.ts: returns the blocked regions only when every fetch issue is a failed call denied by an organization policy (SCP or RCP), has a region in its label, and that region's VPC call failed too (the whole region was skipped). Anything else returns null.
-- IncompleteDataBanner: in that case it shows a neutral, collapsed note, "ap-southeast-1 skipped: blocked by your organization policy", with no warning icon and role=status. Details shows that scores cover the regions that loaded, the hint to leave the region out of the region scope, and the masked call list.
+- IncompleteDataBanner: in that case it shows a neutral, collapsed note, "Skipped: some regions are blocked by your organization policy. See Details.", with no warning icon and no region names in the headline and role=status. Details lists each blocked region and its calls (masked), says scores cover the regions that loaded, and hints to leave the region out of the region scope. Wording picked by Dino.
 - Mixed cases keep the amber warning unchanged: an IAM or other error, a truncated list, a global call, or a region that is only partly blocked, since data really is missing there.
-- HTML report: the same helper swaps the "incomplete data" section for a short neutral "Regions skipped" line. PNG export only captures the canvas, so it is unchanged.
+- HTML report: the same helper swaps the "incomplete data" section for a short neutral line with the same headline, followed by the region names (the report has no Details button). PNG export only captures the canvas, so it is unchanged.
 - Layout: the banner and the Resilience Status card used to be pinned to the same bottom-left corner, so the banner covered the card. App.tsx now holds both in one bottom-left stack (banner above, card below); ResiliencyScoreCard's root is no longer absolutely positioned. The stack has no z-index, so the card's fixed fullscreen view keeps its own layer, and it is capped at the canvas height so the banner shrinks and scrolls first.
 - Tests: helper unit tests, a new banner test file (IncompleteDataBanner.skipped.test.tsx) and report notice tests. The layout change has no test (CSS only); check it in the browser.
 
