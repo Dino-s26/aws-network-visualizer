@@ -260,21 +260,28 @@ export default function App() {
             <div data-tour="topology" className="absolute inset-0">
               <FlowCanvas />
             </div>
-            {/* Above the canvas but below the score card, pinned bottom-left so
-                it does not cover the Legend/Layers panels (top-right) or the
-                draw hint (top-left). Deliberately NOT inside FlowCanvas: it must
-                stay visible even when the canvas renders nothing, which is
-                exactly the case when a fetch failed. */}
-            <div className="absolute bottom-4 left-4 z-20 pointer-events-auto">
-              <IncompleteDataBanner />
-            </div>
             <EmptyStateBanner welcomeDismissed={welcomeDismissed} />
             <WelcomeBanner
               dismissed={welcomeDismissed}
               onDismiss={() => setWelcomeDismissed(true)}
               onUseDemo={loadTopology}
             />
-            <ResiliencyScoreCard />
+            {/* Bottom-left stack: the incomplete-data banner sits directly above
+                the score card instead of on top of it (both used to be pinned to
+                the same corner). Bottom-left so neither covers the Legend/Layers
+                panels (top-right) or the draw hint (top-left). Deliberately NOT
+                inside FlowCanvas: the banner must stay visible even when the
+                canvas renders nothing, which is exactly the case when a fetch
+                failed; it also renders when the score card does not.
+                No z-index on the wrapper, so it makes no stacking context and the
+                score card's fixed fullscreen view keeps its own z-50. Capped at
+                the canvas height: the banner shrinks and scrolls first. */}
+            <div className="absolute bottom-4 left-4 flex flex-col items-start gap-2 max-h-[calc(100%-2rem)]">
+              <div className="relative z-20 min-h-0 flex flex-col pointer-events-auto">
+                <IncompleteDataBanner />
+              </div>
+              <ResiliencyScoreCard />
+            </div>
           </div>
 
           {/* Divider + Chat */}

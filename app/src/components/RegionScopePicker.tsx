@@ -121,8 +121,18 @@ export function RegionScopePicker({ onRefresh }: { onRefresh: () => void }) {
                   <span key={r} className={'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 ' + tag} title={regionName(r)}>
                     <span className="font-mono">{r}</span>
                     {r === signIn && <span className={muted}>sign-in</span>}
-                    <button type="button" aria-label={'Remove ' + r} className="leading-none hover:opacity-70" onClick={() => toggle(r)}>
-                      &times;
+                    {/* An SVG cross, not the × glyph: the glyph comes from the
+                        sans font and sits low beside the monospace region name.
+                        A 16px box also makes it easier to hit. */}
+                    <button
+                      type="button"
+                      aria-label={'Remove ' + r}
+                      className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded hover:opacity-70"
+                      onClick={() => toggle(r)}
+                    >
+                      <svg aria-hidden width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                        <path d="M1 1l6 6M7 1L1 7" />
+                      </svg>
                     </button>
                   </span>
                 ))}

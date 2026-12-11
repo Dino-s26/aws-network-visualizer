@@ -2078,8 +2078,9 @@ export function ResiliencyScoreCard() {
         </div>
       )}
 
-      {/* Bottom-left card */}
-      <div data-tour="scorecard" className={`absolute bottom-4 left-4 flex flex-col backdrop-blur border rounded-xl shadow-xl z-10 transition-all duration-200 ${
+      {/* Bottom-left card. Placed by App.tsx's bottom-left stack, under the
+          incomplete-data banner, so it is not absolutely positioned here. */}
+      <div data-tour="scorecard" className={`relative shrink-0 flex flex-col backdrop-blur border rounded-xl shadow-xl z-10 transition-all duration-200 ${
         light
           ? 'bg-gray-100/95 border-gray-300'
           : 'bg-slate-800/95 border-slate-600'

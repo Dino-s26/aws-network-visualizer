@@ -5,7 +5,7 @@ import type { DxConnection, DxVirtualInterface, VifRoute } from '../types/aws-re
 import type { CombinedAssessment, Recommendation, ResiliencyLevel, TgwAssessment } from '../types/recommendations';
 import { getLocationDeviceCounts, getLocationLinkCounts, meetsMaximumTier, maximumTierGapLocations } from '../engine/sla-gating';
 import { summariseIssues, guidanceFor } from '../utils/fetch-issues';
-import { maskIdentifiers } from '../utils/issue-display';
+import { maskIdentifiers, policySkippedRegions } from '../utils/issue-display';
 import { analyzeTopology, groupTgwsByFeeders } from '../engine/recommendation-engine';
 import { assessTgwRouteResilience, type PrefixGrade } from '../engine/tgw-route-resilience';
 import {
@@ -2240,6 +2240,19 @@ export function renderIncompleteDataNoticeHtml(topology: TopologyData): string {
   const issues = topology.fetchIssues ?? [];
   if (issues.length === 0) return '';
 
+  // Whole regions denied by an organization policy are out of scope, not
+  // missing data, so the report says so plainly instead of calling the scores
+  // optimistic. Any other failure keeps the warning below.
+  const skipped = policySkippedRegions(issues);
+  if (skipped) {
+    return `
+  <section class="regions-skipped">
+    <p><strong>Skipped: some regions are blocked by your organization policy.</strong>
+    Not scanned: ${escapeHtml(skipped.join(', '))}. Scores and counts cover the
+    regions that loaded.</p>
+  </section>`;
+  }
+
   const counts = summariseIssues(issues);
 
   const rows = issues
@@ -3728,6 +3741,15 @@ export function buildHtmlReport(topology: TopologyData, assessment: CombinedAsse
      customer — a background-only warning would vanish and the border is what
      carries it. Keep it off a page break too. */
   @media print { .incomplete-data { break-inside: avoid; } }
+  /* Neutral: a region the organization does not allow is out of scope, not a
+     warning (see renderIncompleteDataNoticeHtml). */
+  .regions-skipped {
+    border: 1px solid var(--border);
+    border-left-width: 4px;
+    border-radius: 6px;
+    padding: 8px 16px;
+    margin: 20px 0 4px;
+  }
   .posture-card { border: 1px solid var(--border); border-radius: 10px; background: var(--card); box-shadow: var(--shadow); overflow: hidden; }
   .posture-flow { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; }
   .posture-block { flex: 1; min-width: 200px; padding: 16px 20px; position: relative; }

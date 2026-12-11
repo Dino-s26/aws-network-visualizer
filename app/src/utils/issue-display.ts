@@ -55,6 +55,37 @@ export function groupIssues(issues: FetchIssue[]): IssueGroup[] {
   return groups;
 }
 
+/**
+ * Regions skipped because an organization policy (SCP or RCP) denies them, or
+ * null when the issues are anything else.
+ *
+ * A region the organization does not allow is out of scope, not missing data:
+ * the topology is complete for every region that loaded, so the banner and the
+ * report can say "skipped" calmly instead of warning that scores may be wrong.
+ * That only holds when the whole region was denied, so this returns regions
+ * only when every issue is a failed org-policy call with a region in its label
+ * AND that region's VPC call is among them (label `${region}/VPCs`, see
+ * fetch-topology.ts). Anything else (an IAM or other error, a truncated list, a
+ * global call, a region that is only partly blocked) returns null and keeps the
+ * warning, because there data really is missing.
+ */
+export function policySkippedRegions(issues: FetchIssue[]): string[] | null {
+  if (issues.length === 0) return null;
+  const regions = new Set<string>();
+  const failedLabels = new Set<string>();
+  for (const i of issues) {
+    if (i.kind !== 'failed' || classifyIssue(i) !== 'org-policy') return null;
+    const region = issueRegion(i.label);
+    if (!region) return null;
+    regions.add(region);
+    failedLabels.add(i.label);
+  }
+  for (const region of regions) {
+    if (!failedLabels.has(region + '/VPCs')) return null;
+  }
+  return [...regions].sort();
+}
+
 const plural = (n: number, word: string) => n + ' ' + word + (n === 1 ? '' : 's');
 
 function regionText(g: IssueGroup): string {

@@ -2,7 +2,23 @@
 
 Newest entry first. To add one: insert it directly under this note, above the current newest entry, number it one higher, and end it with a line containing only `---`. The baseline (checkpoints 1-3: goal, rules, layout) is at the bottom.
 
-Last updated: 2026-12-08
+Last updated: 2026-12-11
+
+---
+
+# Checkpoint 39 (2026-12-11) - Calm note for regions skipped by an organization policy
+
+## What changed
+- New policySkippedRegions() in app/src/utils/issue-display.ts: returns the blocked regions only when every fetch issue is a failed call denied by an organization policy (SCP or RCP), has a region in its label, and that region's VPC call failed too (the whole region was skipped). Anything else returns null.
+- IncompleteDataBanner: in that case it shows a neutral, collapsed note, "Skipped: some regions are blocked by your organization policy. See Details.", with no warning icon and no region names in the headline and role=status. Details lists each blocked region and its calls (masked), says scores cover the regions that loaded, and hints to leave the region out of the region scope. Wording picked by Dino.
+- Mixed cases keep the amber warning unchanged: an IAM or other error, a truncated list, a global call, or a region that is only partly blocked, since data really is missing there.
+- HTML report: the same helper swaps the "incomplete data" section for a short neutral line with the same headline, followed by the region names (the report has no Details button). PNG export only captures the canvas, so it is unchanged.
+- Layout: the banner and the Resilience Status card used to be pinned to the same bottom-left corner, so the banner covered the card. App.tsx now holds both in one bottom-left stack (banner above, card below); ResiliencyScoreCard's root is no longer absolutely positioned. The stack has no z-index, so the card's fixed fullscreen view keeps its own layer, and it is capped at the canvas height so the banner shrinks and scrolls first.
+- Region picker chips (RegionScopePicker): the remove "x" was the × font glyph, which sat low beside the monospace region name. It is now a small SVG cross centred in a 16px button, so it lines up and is easier to click.
+- Tests: helper unit tests, a new banner test file (IncompleteDataBanner.skipped.test.tsx) and report notice tests. The layout and chip changes have no test (CSS only); check them in the browser.
+
+## Open items (carry forward)
+1. Cloud WAN route panel and DXGW route diff panel still use the old position math; same fix if wanted.
 
 ---
 
