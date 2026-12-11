@@ -14,7 +14,8 @@ Last updated: 2026-12-11
 - Mixed cases keep the amber warning unchanged: an IAM or other error, a truncated list, a global call, or a region that is only partly blocked, since data really is missing there.
 - HTML report: the same helper swaps the "incomplete data" section for a short neutral line with the same headline, followed by the region names (the report has no Details button). PNG export only captures the canvas, so it is unchanged.
 - Layout: the banner and the Resilience Status card used to be pinned to the same bottom-left corner, so the banner covered the card. App.tsx now holds both in one bottom-left stack (banner above, card below); ResiliencyScoreCard's root is no longer absolutely positioned. The stack has no z-index, so the card's fixed fullscreen view keeps its own layer, and it is capped at the canvas height so the banner shrinks and scrolls first.
-- Tests: helper unit tests, a new banner test file (IncompleteDataBanner.skipped.test.tsx) and report notice tests. The layout change has no test (CSS only); check it in the browser.
+- Region picker chips (RegionScopePicker): the remove "x" was the × font glyph, which sat low beside the monospace region name. It is now a small SVG cross centred in a 16px button, so it lines up and is easier to click.
+- Tests: helper unit tests, a new banner test file (IncompleteDataBanner.skipped.test.tsx) and report notice tests. The layout and chip changes have no test (CSS only); check them in the browser.
 
 ## Open items (carry forward)
 1. Cloud WAN route panel and DXGW route diff panel still use the old position math; same fix if wanted.
