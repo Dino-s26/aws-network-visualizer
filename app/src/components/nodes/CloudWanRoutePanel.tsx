@@ -1,9 +1,9 @@
-import { useCallback, useRef, useState, useEffect } from 'react';
+import { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useReactFlow, useViewport } from '@xyflow/react';
 import type { CloudWanSegmentRoutes } from '../../types/aws-resources';
 import { useTopologyStore } from '../../store/topology-store';
 import { useRedact } from '../../utils/redact';
+import { useAnchoredPanel } from './useAnchoredPanel';
 
 interface CloudWanRoutePanelProps {
   segmentRoutes: CloudWanSegmentRoutes[];
@@ -15,8 +15,8 @@ export function CloudWanRoutePanel({ segmentRoutes, onClose, nodeId }: CloudWanR
   const theme = useTopologyStore((s) => s.theme);
   const r = useRedact();
   const light = theme === 'light';
-  const { getNode } = useReactFlow();
-  const viewport = useViewport();
+  // Pinned under the card, and stays on it while zooming; the drag offset is in canvas units.
+  const { position, zoom: z, onDragStart } = useAnchoredPanel(nodeId, 340);
 
   // Which segment is selected
   const segmentNames = [...new Set(segmentRoutes.map((sr) => sr.segmentName))];
@@ -25,58 +25,11 @@ export function CloudWanRoutePanel({ segmentRoutes, onClose, nodeId }: CloudWanR
   // Filtered routes for the selected segment
   const filteredRoutes = segmentRoutes.filter((sr) => sr.segmentName === selectedSegment);
 
-  // Drag state
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const dragRef = useRef<{ startX: number; startY: number; startOffX: number; startOffY: number } | null>(null);
-
   const stopProp = useCallback((e: React.SyntheticEvent) => {
     e.stopPropagation();
   }, []);
 
-  useEffect(() => {
-    const onMove = (e: PointerEvent) => {
-      if (!dragRef.current) return;
-      const dx = e.clientX - dragRef.current.startX;
-      const dy = e.clientY - dragRef.current.startY;
-      setOffset({ x: dragRef.current.startOffX + dx, y: dragRef.current.startOffY + dy });
-    };
-    const onUp = () => { dragRef.current = null; };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
-  }, []);
-
-  const onDragStart = useCallback((e: React.PointerEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-    dragRef.current = { startX: e.clientX, startY: e.clientY, startOffX: offset.x, startOffY: offset.y };
-  }, [offset]);
-
-  const node = getNode(nodeId);
-  if (!node) return null;
-
-  // Compute absolute position
-  let absX = node.position.x;
-  let absY = node.position.y;
-  let current = node;
-  while (current.parentId) {
-    const parent = getNode(current.parentId);
-    if (!parent) break;
-    absX += parent.position.x;
-    absY += parent.position.y;
-    current = parent as typeof current;
-  }
-
-  const nodeWidth = node.measured?.width ?? node.width ?? 160;
-  const nodeHeight = node.measured?.height ?? node.height ?? 60;
-  const z = viewport.zoom;
-
-  const panelWidth = 340 * z;
-  const screenX = (absX + nodeWidth) * z + viewport.x - panelWidth + offset.x;
-  const screenY = (absY + nodeHeight) * z + viewport.y + 4 + offset.y;
+  if (!position) return null;
 
   const panelContent = (
     // onClick here only isolates the panel from the React Flow canvas underneath;
@@ -86,8 +39,8 @@ export function CloudWanRoutePanel({ segmentRoutes, onClose, nodeId }: CloudWanR
     <div
       className="fixed tgw-route-scroll"
       style={{
-        top: screenY,
-        left: screenX,
+        top: position.top,
+        left: position.left,
         width: 340 * z,
         maxHeight: 340 * z,
         overflow: 'hidden',
