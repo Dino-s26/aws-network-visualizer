@@ -2,7 +2,22 @@
 
 Newest entry first. To add one: insert it directly under this note, above the current newest entry, number it one higher, and end it with a line containing only `---`. The baseline (checkpoints 1-3: goal, rules, layout) is at the bottom.
 
-Last updated: 2026-12-11
+Last updated: 2026-12-18
+
+---
+
+# Checkpoint 41 (2026-12-18) - Cloud WAN route box stays on its card when zooming
+
+## What changed
+- CloudWanRoutePanel now uses the shared useAnchoredPanel hook from checkpoint 38, like the VPC route, TGW route and VPC peering boxes. Its own copy of the drag and position code is gone.
+- Cause of the drift: the box placed itself without the canvas's offset on the page and kept a drag in screen pixels, so it slid away from its card on zoom. The hook uses flowToScreenPosition and keeps the drag in canvas units.
+- Look and behaviour are otherwise unchanged (340 wide, under the right edge of the card).
+- Tests: new CloudWanRoutePanel.test.tsx (opens under its card with the canvas offset; a dragged box stays on its card at zoom 2, 1 and 0.5).
+
+## Open items (carry forward)
+1. Box fix PR 2: DXGW and TGW route diff boxes onto the shared hook; pick a side once when opened, no push back inside the window on zoom.
+2. Box fix PR 3: VIF route box onto the shared hook, anchored to its link label.
+3. Box fix PR 4: remember each route box's drag position across collapse and expand (all six boxes).
 
 ---
 
