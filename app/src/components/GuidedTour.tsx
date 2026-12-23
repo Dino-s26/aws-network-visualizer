@@ -12,7 +12,7 @@ export interface GuidedTourHandle {
 const steps: DriveStep[] = [
   {
     popover: {
-      title: 'Welcome to the Resilience Agent',
+      title: 'Welcome to the AWS Network Visualizer',
       description:
         'A quick tour of what each part of the UI does. You can skip anytime and restart it from the ⋯ menu in the top bar.',
     },

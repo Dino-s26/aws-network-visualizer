@@ -6,6 +6,16 @@ Last updated: 2026-12-23
 
 ---
 
+# Checkpoint 45 (2026-12-23) - App name in the welcome tour and report footer
+
+## What changed
+- The welcome tour title (GuidedTour.tsx) and the exported report footer (useExportReport.ts) now say "AWS Network Visualizer" instead of the old upstream app name.
+- Text only, no behaviour change. No test asserted the old text.
+- Left as is, not shown in the app: the comment text in app/docs/cloudfront-response-headers-policy.yaml and the X-Requested-By header value in app/src/api/sso-api.ts.
+- Tests and build were not run locally; CI on the pull request runs them.
+
+---
+
 # Checkpoint 44 (2026-12-23) - README demo GIF
 
 ## What changed
