@@ -1,6 +1,6 @@
 import { NodeResizer, type NodeProps } from '@xyflow/react';
 import { useTopologyStore } from '../../store/topology-store';
-import { AwsLogo } from './aws-icons';
+import { CloudIcon } from './aws-icons';
 
 export function AwsCloudNode(_: NodeProps) {
   const theme = useTopologyStore((s) => s.theme);
@@ -42,8 +42,9 @@ export function AwsCloudNode(_: NodeProps) {
             borderRadius: '10px 10px 0 0',
           }}
         >
-          <div className="text-white">
-            <AwsLogo size={28} />
+          <div className="flex items-center gap-1.5 text-white">
+            <CloudIcon size={16} />
+            <span className="text-xs font-semibold">AWS</span>
           </div>
         </div>
       </div>

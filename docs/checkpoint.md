@@ -6,6 +6,16 @@ Last updated: 2026-12-23
 
 ---
 
+# Checkpoint 49 (2026-12-23) - Own cloud icon and favicon instead of the AWS smile logo
+
+## What changed
+- The cloud box header shows a plain cloud outline with "AWS" as ordinary text. The redrawn AWS smile logo (`AwsLogo`) is gone.
+- `app/public/favicon.svg` is now a small network icon of our own, in colors the app already uses. No color scheme change.
+- The AWS service icons on the canvas are unchanged.
+- Still open: README screenshots and demo GIF still show the old logo (separate pull request).
+
+---
+
 # Checkpoint 48 (2026-12-23) - License files ship in the Docker image
 
 ## What changed
@@ -940,7 +950,7 @@ Phase 1: read app/.env.example, app/index.html (CSP), app/src/utils/config.ts (r
 
 # Checkpoints 1-3 (baseline, 2026-11-14) - AWS Network Visualizer (fork of aws-samples/sample-network-resilience-agent)
 
-Last updated: 2026-11-14
+Last updated: 2026-12-23
 
 ## Goal
 Learn the upstream DX visualizer, improve it for the community, ship as a small Docker image (no npm for users), add static VPC reachability (A->B).
