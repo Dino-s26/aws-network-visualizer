@@ -152,5 +152,7 @@ Based on the work of the authors of aws-samples/sample-network-resilience-agent 
 ## License
 Apache License 2.0. See `LICENSE`.
 
+The Docker image carries `LICENSE`, `NOTICE` and the third-party license texts in `/usr/share/licenses/network-visualizer-for-aws/`.
+
 ## Contributing
 Issues and pull requests are welcome. Keep changes small, tested and dependency-light. Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), for example `fix(sso): use portal URL for sign-in` (see `docs/CLAUDE.md`).
