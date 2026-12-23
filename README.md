@@ -2,7 +2,7 @@
 
 [![Status](https://img.shields.io/badge/Status-Early_development-orange?style=for-the-badge)](#roadmap)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=for-the-badge)](LICENSE)
-[![CI](https://github.com/Dino-s26/aws-network-visualizer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Dino-s26/aws-network-visualizer/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/Dino-s26/aws-network-visualizer/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Dino-s26/aws-network-visualizer/actions/workflows/ci.yml)
 
 Interactive AWS network topology viewer: discover your VPC, Transit Gateway, VPN and (optionally) Direct Connect layout, see resilience gaps, and (planned) trace whether traffic can flow from A to B.
 

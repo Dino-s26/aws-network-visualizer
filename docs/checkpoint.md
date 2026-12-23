@@ -2,7 +2,15 @@
 
 Newest entry first. To add one: insert it directly under this note, above the current newest entry, number it one higher, and end it with a line containing only `---`. The baseline (checkpoints 1-3: goal, rules, layout) is at the bottom.
 
-Last updated: 2026-12-18
+Last updated: 2026-12-23
+
+---
+
+# Checkpoint 42 (2026-12-23) - CI badge matches the other README badges
+
+## What changed
+- README: the CI badge now comes from shields.io with style=for-the-badge, so it is the same height as Status and License. It was GitHub's own badge, which is smaller and cannot be resized. It still links to the CI workflow page.
+- Not verified: the badge image was not loaded from the build workspace (img.shields.io is not reachable there).
 
 ---
 
