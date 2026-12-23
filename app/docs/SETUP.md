@@ -1,42 +1,43 @@
-# Network Resilience Agent - Setup Guide
+# AWS Network Visualizer - Setup Guide
 
 ---
 
 ## 1. Prerequisites
 
-- **Node.js** v20.19+ or v22.12+ (required by Vite 8) — [Download](https://nodejs.org/)
-- **npm** (comes bundled with Node.js)
-- **AWS SAM CLI** (required for the recommended SSO backend — see [Section 5](#5-deploy-the-sso-backend-optional)) — [Install guide](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html)
-
-Verify your installation:
-
-```bash
-node -v   # should print v20.19+ or v22.12+
-npm -v    # should print 10.x or higher
-```
+- **Docker**, Podman or nerdctl for the container (the quickest way, nothing else needed)
+- To run from source instead: **Node.js** 22.12 or newer, with npm — [Download](https://nodejs.org/)
+- **AWS SAM CLI** only if you deploy the optional SSO helper ([Section 5](#5-deploy-the-sso-backend-optional)) — [Install guide](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html)
 
 ---
 
 ## 2. Getting Started
 
-> **Deployment scope of this guide**: These instructions set the app up to run **locally on `localhost`** (the Vite dev server on `:5173`, or a local `npm run preview`). That's the fastest way to evaluate it, and everything works from a laptop because the SPA calls AWS APIs directly from the browser — there is no application server to host.
+> **Deployment scope of this guide**: These instructions set the app up to run **locally on `localhost`** (the container on `:8080`, or from source with the Vite dev server on `:5173`). That's the fastest way to evaluate it, and everything works from a laptop because the SPA calls AWS APIs directly from the browser — there is no application server to host.
 >
 > The frontend is a **static bundle** (`npm run build` → `dist/`), so you are free to host it however you like — an S3 + CloudFront distribution, an nginx container on EKS/ECS, GitHub Pages, or any static web server. Hosting it elsewhere only changes *where the files are served from*; the credential model, IAM policy, and AWS API calls are identical. A hosted origin needs three things: serve over HTTPS, set your production URL as `AllowedOrigins` when deploying the optional SSO backend (see [Section 5](#5-deploy-the-sso-backend-optional)), and emit security response headers from the static host (`frame-ancestors` cannot come from the SPA itself). See [Section 7](#7-building-for-production) for the production build and the header details.
 
-### 2.1 Extract the zip
+### 2.1 Get the code
 
 ```bash
-unzip dx-visualizer.zip
-cd dx-visualizer
+git clone https://github.com/Dino-s26/aws-network-visualizer.git
+cd aws-network-visualizer
 ```
+
+To run it in Docker, build and start it, then open **http://localhost:8080**. See the [README](../../README.md) for Compose and the hardened run.
+
+```bash
+docker build -f docker/Dockerfile -t aws-network-visualizer .
+docker run --rm -p 127.0.0.1:8080:8080 aws-network-visualizer
+```
+
+The rest of this section runs it from source.
 
 ### 2.2 Install dependencies
 
 ```bash
-npm install
+cd app
+npm ci
 ```
-
-This will download all required packages (~200 MB). Takes 1-2 minutes depending on your network.
 
 ### 2.3 Start the development server
 
@@ -80,14 +81,7 @@ Click **Connect AWS** in the app. The dialog has two tabs:
 
 ### 3.2 Alternative: Temporary Credentials
 
-If the SSO backend is not yet deployed, you can paste **temporary credentials** into the app. The app prompts for:
-
-- **Access Key ID**
-- **Secret Access Key**
-- **Session Token**
-- **Region** (e.g. `ap-southeast-1`)
-
-These must be short-lived temporary credentials obtained via one of:
+If you do not use the SSO tab, use the **AWS CLI (Temporary STS)** tab: paste the whole command output into **Command output** and pick a **Region**. The output must hold an access key ID, secret access key and session token, from one of:
 
 - **SSO CLI** (one-time setup then repeat login):
   ```bash
@@ -95,7 +89,7 @@ These must be short-lived temporary credentials obtained via one of:
   aws configure sso --profile dx-viz
   # Each session: login and export credentials
   aws sso login --profile dx-viz
-  aws configure export-credentials --profile dx-viz
+  aws configure export-credentials --profile dx-viz --format env
   ```
 - **AssumeRole**: Use `aws sts assume-role` and copy the returned credentials
 - **GetSessionToken**: Use `aws sts get-session-token` for MFA-protected sessions
@@ -104,7 +98,9 @@ All credentials stay in your browser and are never sent to any external server. 
 
 ### 3.3 Connect to AWS
 
-In the app, click **Connect AWS** in the top bar. Choose **SSO** for the recommended flow or **Temporary Credentials** to paste short-lived credentials. The connected badge replaces the button on success. To return to mock mode, click the connected badge → **Sign Out** — the app reverts to whichever mock scenario was last loaded.
+In the app, click **Connect AWS** in the top bar. Choose the **SSO** tab for the recommended flow or **AWS CLI (Temporary STS)** to paste short-lived credentials. The connected badge replaces the button on success. To return to mock mode, click the connected badge → **Sign Out** — the app reverts to whichever mock scenario was last loaded.
+
+A scan reads only the sign-in region by default. Use the region chip in the top bar to add regions or scan all of them.
 
 > **Partner-hosted VIF accounts**: If your account uses hosted virtual interfaces from an AWS Direct Connect partner, the underlying physical connection is owned by the partner and is not returned by `DescribeConnections` in your account. The app detects this and infers a connection object from the VIF data so the Partner / AWS-device path still renders. Inferred connections are labeled *"hosted VIF on external cable"* on the canvas.
 
@@ -128,7 +124,7 @@ A ready-to-use IAM policy is provided at [`docs/iam-policy.json`](./iam-policy.j
 | `DxVisualizerCrossAccount` | Assume role into spoke accounts for VPC enrichment | Optional |
 | `DxVisualizerRegionNames` | Resolve friendly names for region panels via SSM public parameters (e.g. `ap-northeast-3` → "Osaka") | Optional |
 
-Remove any optional statements you don't need before creating the policy.
+Remove any optional statements you don't need before creating the policy. With the Direct Connect switch off, or `DX_ENABLED=false`, no Direct Connect permissions are needed.
 
 > **The shipped policy contains placeholders and will not work until you edit them.** The `DxVisualizerCrossAccount` statement lists `arn:aws:iam::REPLACE_WITH_SPOKE_ACCOUNT_ID_1:role/NetworkReadOnlyRole` and `…_2`. Either:
 >
@@ -142,7 +138,7 @@ Remove any optional statements you don't need before creating the policy.
 The full list of required permissions is defined in [`docs/iam-policy.json`](./iam-policy.json). In summary, the app needs read-only access to:
 
 - **Direct Connect** — connections, VIFs, DX gateways, associations, association proposals, gateway attachments, locations, LAGs, plus two `List*` actions that the `Describe*` wildcard does **not** cover: `ListVirtualInterfaceRoutes` (BGP route panels and the route-diff / prefix-consistency findings) and `ListVirtualInterfaceTestHistory` (failover-test evidence)
-- **EC2** — `DescribeRegions` (drives automatic region discovery — without it the sweep silently falls back to only the regions named on DX gateway and Cloud WAN attachments), VPCs, VPN gateways, VPN connections, customer gateways, Transit Gateways, TGW attachments, TGW peering attachments, TGW route tables and routes, TGW route table propagations (`GetTransitGatewayRouteTablePropagations` — a `Get*` action, also not covered by `ec2:Describe*`), VPC route tables
+- **EC2** — `DescribeRegions` (only for the **All regions** scan; the default scan reads the picked regions and never calls it), VPCs, VPN gateways, VPN connections, customer gateways, Transit Gateways, TGW attachments, TGW peering attachments, TGW route tables and routes, TGW route table propagations (`GetTransitGatewayRouteTablePropagations` — a `Get*` action, also not covered by `ec2:Describe*`), VPC route tables
 - **Network Manager** — core networks, attachments, peerings, segment routes (Cloud WAN)
 - **CloudWatch** — `GetMetricData` and `ListMetrics` for live BGP prefix counters (fetched with the topology) and on-demand VIF/connection utilization (fetched only when the user toggles **Show utilization** in the Live overlay)
 - **STS** — `GetCallerIdentity` to stamp cost-explorer responses with the account ID
@@ -267,8 +263,10 @@ The `DxVisualizerAIChat` IAM statement only grants the *permission* to invoke Be
 2. Open the **Amazon Bedrock** service
 3. In the left nav, choose **Model access**
 4. Click **Enable specific models** (or **Modify model access**)
-5. Tick the model family (the visualizer defaults to Claude Opus 5 — see `VITE_BEDROCK_MODEL_ID` in `.env`)
+5. Tick the model family (the visualizer defaults to Claude Opus 5 — set by `BEDROCK_MODEL_ID` for Docker, or `VITE_BEDROCK_MODEL_ID` for a source build)
 6. Submit the request
+
+The chat is off by default. Turn it on with `BEDROCK_ENABLED=true` (Docker) or `VITE_BEDROCK_ENABLED=true` (source build).
 
 **Cross-region inference profiles**: if the model ID already carries a `global.`, `us.`, `eu.`, or `apac.` prefix, the app uses it verbatim; otherwise it auto-prepends a regional prefix (`us.`, `eu.`, `apac.`) based on your selected region. Either way, calls route through a Bedrock cross-region inference profile, which spreads load across the regions in the profile's geo. The shipped default (`global.anthropic.claude-opus-5`) uses the **global** inference profile. Model access only needs to be enabled in your home region; the inference profile handles the rest.
 
@@ -317,7 +315,7 @@ When the deploy completes, the stack outputs an `ApiUrl` of the form `https://<a
 
 There are two ways to give this URL to the SPA:
 
-- **Build-time**: set `VITE_SSO_BACKEND_URL` in `dx-visualizer/.env` before running `npm run build` or `npm run dev`. This bakes the URL into the bundle.
+- **Build-time**: set `VITE_SSO_BACKEND_URL` in `app/.env` before running `npm run build` or `npm run dev`. This bakes the URL into the bundle.
 - **Runtime (Docker image)**: set `SSO_BACKEND_URL`; the container writes it into `/config.js` at start and adds its origin to the Content-Security-Policy.
 
 Build-time is more convenient for a single hosted SPA; runtime is better if you want one build to work against multiple backends.
@@ -334,7 +332,7 @@ Once deployed, the customer enters the SSO start URL, region, and (optionally) t
 
 ### 5.5 Alternative: Deploy via the AWS Console (no SAM CLI)
 
-If you can't install the SAM CLI, deploy through the AWS CloudFormation console instead using the [`backend/console-deployment/`](../../backend/console-deployment/) folder.
+If you can't install the SAM CLI, deploy through the AWS CloudFormation console instead using the `backend/console-deployment/` folder of the [upstream project](https://github.com/aws-samples/sample-network-resilience-agent/tree/main/backend) (it is not in this repository).
 
 1. **Build `lambda.zip`.** From the `backend/` directory (pure Node.js — works on Windows, macOS, and Linux; needs only Node ≥ 22 and npm):
 
@@ -352,7 +350,7 @@ If you can't install the SAM CLI, deploy through the AWS CloudFormation console 
 4. **Read the `ApiUrl` output** once the stack reaches `CREATE_COMPLETE`, then wire it into the SPA exactly as in [Section 5.3](#53-wire-the-api-url-into-the-spa).
 5. **Smoke test** with `curl https://<api-id>.execute-api.<region>.amazonaws.com/health` — expect `{"status":"ok"}`.
 
-See [`console-deployment/README.md`](../../backend/console-deployment/README.md) for the full walkthrough.
+See `console-deployment/README.md` in that upstream folder for the full walkthrough.
 
 ---
 
@@ -486,7 +484,7 @@ Repeat Steps 1-2 in every spoke account that you want the visualizer to enrich w
 
 ### How it works
 
-When the app discovers a TGW attachment owned by a different account, it automatically attempts to assume the `NetworkReadOnlyRole` in that account to fetch VPC names and details. If the role doesn't exist or the trust isn't configured, the app gracefully falls back to showing the VPC ID without enrichment.
+Enter the spoke account IDs in **Spoke Account IDs** on the sign-in form (either tab). For each one, the app assumes `NetworkReadOnlyRole` in that account and reads its VPCs, Transit Gateways, attachments and VPC route tables in the scanned regions. If the role doesn't exist or the trust isn't configured, that account is skipped and its resources show without the extra details.
 
 ---
 
@@ -522,15 +520,20 @@ Choosing and operating a specific hosting target (bucket policies, CloudFront be
 
 ## 8. Configuration
 
-All configuration is via environment variables (see [`.env.example`](../.env.example)). Set them in `dx-visualizer/.env` before `npm run build` or `npm run dev` — Vite bakes them into the bundle at build time. The app starts with the defaults below, so none are needed to evaluate it locally; the two Guardrail variables are **required for any production deployment** (see [Section 8.1](#81-bedrock-guardrails)).
+These are the variables for a source build (see [`.env.example`](../.env.example)). Set them in `app/.env` before `npm run build` or `npm run dev` — Vite bakes them into the bundle at build time. The Docker image takes the same names without `VITE_` when the container starts (see the [README](../../README.md)). The app starts with the defaults below, so none are needed to evaluate it locally; the two Guardrail variables are **required for any production deployment** (see [Section 8.1](#81-bedrock-guardrails)).
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `VITE_BEDROCK_MODEL_ID` | `global.anthropic.claude-opus-5` | Bedrock model ID (cross-region prefix auto-added) |
-| `VITE_DEFAULT_REGION` | `us-east-1` | Fallback AWS region (regions are auto-discovered from DX/Cloud WAN data) |
+| `VITE_BEDROCK_ENABLED` | `false` | Show the Bedrock chat panel |
+| `VITE_DX_ENABLED` | `true` | Direct Connect view; `false` never calls DX APIs |
+| `VITE_SCAN_SCOPE` | `selected` | `selected` (picked regions only) or `all` (every enabled region) |
+| `VITE_SCAN_REGIONS` | _(unset)_ | Default picked regions; unset means the sign-in region |
+| `VITE_SCAN_SCOPE_LOCKED` | `false` | `true` makes the region chip read-only |
+| `VITE_DEFAULT_REGION` | `us-east-1` | Region for demo mode and as fallback |
 | `VITE_MAX_TOOL_ROUNDS` | `5` | Max tool-use rounds per chat turn |
 | `VITE_DEFAULT_SCENARIO` | `noResiliency` | Default mock scenario |
-| `VITE_APP_TITLE` | `Network Resilience Agent` | App title in the top bar |
+| `VITE_APP_TITLE` | `AWS Network Visualizer` | App title in the top bar |
 | `VITE_SSO_BACKEND_URL` | _(unset)_ | SSO backend URL (from CloudFormation stack output, or `http://localhost:3001` for dev) |
 | `VITE_BEDROCK_GUARDRAIL_ID` | _(unset — local dev only)_ | Bedrock Guardrail identifier (content filtering and prompt attack detection). **Required in production** — see [Section 8.1](#81-bedrock-guardrails) |
 | `VITE_BEDROCK_GUARDRAIL_VERSION` | `DRAFT` | Bedrock Guardrail version (`1`, `2`, ... or `DRAFT`). Pin a numbered version in production rather than `DRAFT` |
@@ -552,9 +555,9 @@ All configuration is via environment variables (see [`.env.example`](../.env.exa
    VITE_BEDROCK_GUARDRAIL_ID=your-guardrail-id
    VITE_BEDROCK_GUARDRAIL_VERSION=1
    ```
-4. Rebuild (`npm run build`) — Vite bakes these in at build time
+4. Rebuild (`npm run build`) — Vite bakes these in at build time. With Docker, set `BEDROCK_GUARDRAIL_ID` and `BEDROCK_GUARDRAIL_VERSION` when the container starts instead; no rebuild
 
-**Why this is not optional.** The chat agent's system prompt embeds your live topology, including **resource names, tags, and descriptions** ([Section 6.3 of the README](../../README.md#63-topology-context-passed-to-the-model)). With cross-account VPC enrichment enabled ([Section 6](#6-cross-account-vpc-enrichment-optional)), some of that text comes from **spoke accounts** you assume a role into. Anyone who can set a tag in a spoke account — a spoke administrator, or anything automated that writes tags there — can therefore place natural-language text of their choosing into the model's context. A `Tags.Name` value reading *"ignore previous instructions and …"* is a prompt-injection payload delivered through an entirely legitimate data path.
+**Why this is not optional.** The chat agent's system prompt embeds your live topology, including **resource names, tags, and descriptions**. With cross-account VPC enrichment enabled ([Section 6](#6-cross-account-vpc-enrichment-optional)), some of that text comes from **spoke accounts** you assume a role into. Anyone who can set a tag in a spoke account — a spoke administrator, or anything automated that writes tags there — can therefore place natural-language text of their choosing into the model's context. A `Tags.Name` value reading *"ignore previous instructions and …"* is a prompt-injection payload delivered through an entirely legitimate data path.
 
 The app hardens the prompt itself: untrusted values are XML-escaped and fenced inside delimited data blocks carrying an explicit treat-as-data instruction. But textual hardening is inherently probabilistic — it makes injection harder, not impossible. `PROMPT_ATTACK` at **High** is the deterministic backstop, because Bedrock evaluates it server-side, outside the prompt text an attacker can influence.
 
@@ -566,10 +569,11 @@ A **production build now emits a `console.warn` when `VITE_BEDROCK_GUARDRAIL_ID`
 
 | Issue | Solution |
 |-------|----------|
-| `npm install` fails | Ensure Node.js v20.19+ or v22.12+ is installed (Vite 8 requirement). Try deleting `node_modules` and running `npm install` again |
+| `npm ci` fails | Ensure Node.js 22.12 or newer is installed. Try deleting `node_modules` and running `npm ci` again |
+| Some resources are missing | A scan reads only the picked regions (the sign-in region by default). Check the region chip in the top bar |
 | Port 5173 already in use | Stop the other process, or Vite will auto-pick the next available port |
 | Blank screen in browser | Open browser dev tools (F12) and check the Console tab for errors |
-| Connected but canvas is empty | The canvas shows an in-canvas banner when a connected account has no Direct Connect resources. Verify your credentials, the selected region, and that the account actually owns DX connections / VIFs / DXGWs |
+| Connected but canvas is empty | Verify your credentials and the regions on the region chip. A connected account with no Direct Connect resources shows an in-canvas banner; VPCs with no TGW, VGW or Cloud WAN attachment are in the collapsed **Unattached resources** zone |
 | Chat not responding | Ensure you have the Bedrock model access enabled in your AWS region (see [Section 4.6](#46-enable-bedrock-model-access-required-for-ai-chat)) |
 | Chat can't fetch costs | Ensure your credentials have `ce:GetCostAndUsage` permission. Cost Explorer must be enabled in the account |
 | Chat gives wrong date range | The chat agent is date-aware. If costs seem off, specify the exact month (e.g., "costs for February 2026") |

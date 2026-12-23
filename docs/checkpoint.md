@@ -6,6 +6,17 @@ Last updated: 2026-12-23
 
 ---
 
+# Checkpoint 43 (2026-12-23) - Docs brought up to date with the app
+
+## What changed
+- README: releases exist now (`v0.0.1-dev.N` pre-releases, no prebuilt image); sign-in listed under "Works today".
+- SETUP.md: app name, Docker and git clone instead of the zip, AWS CLI tab name, region scope, spoke account field, build-time variable table, broken `backend/` and README links.
+- VISUALIZATION.md: region scope section, Cloud WAN, VPC peers and TGW route resilience boxes, prefix chip.
+- app/.env.example: scan scope variables and the current app title. CLAUDE.md status list, old `dx-visualizer/` paths, one name in RECOMMENDATION-COVERAGE.md.
+- Docs only, no code. Checked against the source, not clicked through in a browser.
+
+---
+
 # Checkpoint 42 (2026-12-23) - CI badge matches the other README badges
 
 ## What changed

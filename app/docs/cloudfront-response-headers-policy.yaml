@@ -21,7 +21,7 @@
 #   to each of them too — a behaviour with no policy emits no headers.
 #
 # WHY THE SPA CANNOT DO THIS ITSELF
-#   dx-visualizer/index.html already carries a Content-Security-Policy in a
+#   app/index.html already carries a Content-Security-Policy in a
 #   <meta http-equiv> tag, but the CSP spec explicitly ignores `frame-ancestors`
 #   when the policy is delivered that way — it is honoured only in a real HTTP
 #   response header. The same is true of X-Frame-Options, which has no meta-tag form

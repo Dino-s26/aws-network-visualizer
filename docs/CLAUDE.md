@@ -48,7 +48,7 @@ Follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.
 - When a PR gets more commits, add one PR comment per commit (short SHA and what it changes) so the change can be tracked.
 
 ## Architecture notes
-- Static SPA, no app server. The browser calls AWS with credentials the user enters; nothing is stored server-side. Credentials are never persisted; localStorage holds UI preferences only.
+- Static SPA, no app server. The browser calls AWS with credentials the user enters; nothing is stored server-side. The one pass-through is SSO sign-in: nginx forwards `/aws-sso/...` to AWS without logging. Credentials are never persisted; localStorage holds UI preferences only.
 - Runtime config: container env -> `docker/40-runtime-config.sh` (whitelists characters) -> `/tmp/nwv/config.js` (window.__CONFIG__) and `/tmp/nwv/csp.conf`. `app/src/utils/config.ts` precedence: runtime > VITE_* build env > defaults. nginx sends the CSP and security headers; the CSP meta tag is stripped at image build.
 - Fetching: `app/src/api/fetch-topology.ts` scans the picked regions only (default: sign-in region; `app/src/api/region-scope.ts`, `app/src/utils/scan-scope.ts`, `components/RegionScopePicker.tsx`). Scope "all" sweeps every enabled region (DescribeRegions). DX/Cloud WAN regions outside the list land in `TopologyData.scanScope.unscanned`, not fetched. Env: SCAN_SCOPE, SCAN_REGIONS, SCAN_SCOPE_LOCKED. Each call is wrapped: `logged()` records a FetchIssue and returns [] on failure (drives the incomplete-data banner).
 - Direct Connect: `app/src/api/dx-optional.ts`. `loggedDx()` takes a thunk, never calls when DX is off or already denied, never records a FetchIssue. Outcome is `TopologyData.dxStatus` (ok | off | none | unavailable). Partial DX data is stripped when unavailable. `app/src/utils/dx-preference.ts` + `components/DxToggle.tsx` give the user switch; the deployment setting wins.
@@ -69,7 +69,7 @@ Route tables (longest prefix), SGs, NACLs, TGW (attachments, route tables, propa
 1. Docker image, runtime config, security headers, optional Bedrock, self-hosted fonts, tests: DONE, merged.
 2a-1. Direct Connect best-effort (backend, config, top-bar switch): DONE, merged (#6).
 2a-2. Normalized VPC model + synthetic demo dataset: DONE (`app/src/vpc/`). VPC fetchers: NEXT.
-Also done: build script (#9), lockfile refresh with 0 npm audit findings (#12), compose bound to 127.0.0.1 (#14), CI (#15), region scope picker (#16).
+Also done: build script (#9), lockfile refresh with 0 npm audit findings (#12), compose bound to 127.0.0.1 (#14), CI (#15), region scope picker (#16), SSO sign-in without a helper service (#18), hidden-CIDR fixes (#19), searchable SSO account and role pickers (#21), README screenshots (#22), route boxes stay on their card when zooming (#23, #26), calm note for policy-blocked regions (#24), optional `.env` for Compose (#25). Pre-releases are tagged `v0.0.1-dev.N`.
 2b. VPC topology map (Region > VPC > AZ > subnet, collapsed by default, detail panel).
 2c. Security posture rules + findings panel (open SGs, permissive NACLs, internet-reachable ENIs, blackhole/missing return routes, overlapping CIDRs, flow logs disabled, unused default VPCs).
 2d. Reachability core, then IGW/NAT, endpoints, Network Firewall.
