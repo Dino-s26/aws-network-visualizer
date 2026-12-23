@@ -6,6 +6,16 @@ Last updated: 2026-12-23
 
 ---
 
+# Checkpoint 44 (2026-12-23) - README demo GIF
+
+## What changed
+- docs/images/demo.gif: about 11 seconds, 960x600, 2.9 MB. The High Resiliency demo map, a zoom in, then the Transit Gateway route box. Built-in demo data only.
+- README: the GIF is at the top; the still topology picture moved down to Screenshots.
+- The Docker image does not change: .dockerignore already leaves out docs/.
+- Recorded in the workspace with a headless browser and ffmpeg; no tool or script was added to the repo.
+
+---
+
 # Checkpoint 43 (2026-12-23) - Docs brought up to date with the app
 
 ## What changed

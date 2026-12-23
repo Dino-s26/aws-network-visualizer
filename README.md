@@ -15,7 +15,7 @@ Interactive AWS network topology viewer: discover your VPC, Transit Gateway, VPN
 >
 > **Before you try it on a real account:** use short-lived, read-only credentials and read the [Security model](#security-model).
 
-![Demo topology with the Resilience Status panel open](docs/images/topology.png)
+![Animated demo: the network map with moving traffic lines, a zoom in, and a Transit Gateway route table opening](docs/images/demo.gif)
 
 ## Quick start (Docker)
 ```
@@ -44,6 +44,10 @@ All screenshots use the built-in demo data (High Resiliency scenario), not a rea
 | Start screen | Connect to AWS |
 |---|---|
 | ![Start screen with Connect AWS, Import snapshot and Use demo data](docs/images/start.png) | ![Connect to AWS dialog with the AWS CLI and SSO tabs](docs/images/connect.png) |
+
+Demo topology with the Resilience Status panel open:
+
+![Demo topology with the Resilience Status panel open](docs/images/topology.png)
 
 Transit Gateway route table opened on the canvas:
 
