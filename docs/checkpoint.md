@@ -9,7 +9,7 @@ Last updated: 2026-12-23
 # Checkpoint 44 (2026-12-23) - README demo GIF
 
 ## What changed
-- docs/images/demo.gif: about 33 seconds, 960x600, 4.5 MB. Sign-in screen (AWS CLI tab with region search, SSO tab with an example URL, nothing submitted), then demo data: the High Resiliency map, zoom, Transit Gateway route box, a failed Direct Connect location, and the recommendation view. No real sign-in and no real account data.
+- docs/images/demo.gif: about 45 seconds, 860x538, 3.9 MB, with a mouse pointer that moves and types like a person (drawn only in the recording). Sign-in screen (AWS CLI tab with region search, SSO tab with an example URL, nothing submitted), then demo data: the High Resiliency map, zoom, Transit Gateway route box, a failed Direct Connect location, and the recommendation view. No real sign-in and no real account data.
 - README: the GIF is at the top; the still topology picture moved down to Screenshots.
 - The Docker image does not change: .dockerignore already leaves out docs/.
 - Recorded in the workspace with a headless browser and ffmpeg; no tool or script was added to the repo.
