@@ -44,7 +44,7 @@ describe('build-image.sh default run', () => {
     expect(b[0]).toContain('--target test');
     expect(b[0]).toContain('--iidfile');
     expect(b[1]).not.toContain('--target');
-    expect(b[1]).toContain('-t aws-network-visualizer:dev');
+    expect(b[1]).toContain('-t network-visualizer-for-aws:dev');
   });
 
   it('builds docker/Dockerfile with the project root as the context', () => {
@@ -119,7 +119,7 @@ describe('build-image.sh --run', () => {
     ]) {
       expect(runCmd).toContain(part);
     }
-    expect(runCmd.endsWith(' aws-network-visualizer:dev')).toBe(true);
+    expect(runCmd.endsWith(' network-visualizer-for-aws:dev')).toBe(true);
     expect(runCmd).not.toContain('0.0.0.0');
   });
 

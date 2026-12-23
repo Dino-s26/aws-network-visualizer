@@ -21,7 +21,7 @@ container (the "test" stage) and only builds the production image if they pass.
 Options:
   --engine NAME     docker, podman or nerdctl
                     (default: $CONTAINER_ENGINE, else the first one found in that order)
-  --tag NAME:TAG    image name (default: aws-network-visualizer:dev). When this is a git
+  --tag NAME:TAG    image name (default: network-visualizer-for-aws:dev). When this is a git
                     checkout a second tag with the commit is added, e.g. :4e680b7
   --skip-tests      skip the test stage
   --no-cache        build without the layer cache
@@ -57,7 +57,7 @@ run() {
 }
 
 ENGINE="${CONTAINER_ENGINE:-}"
-TAG="aws-network-visualizer:dev"
+TAG="network-visualizer-for-aws:dev"
 NAME="nwv"
 PORT="8080"
 PLATFORM=""

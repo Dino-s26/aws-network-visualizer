@@ -14,7 +14,7 @@ import type { SsoAccount, SsoCredentials, SsoPollResult, SsoRole, SsoStartResult
 /** AWS region names such as ap-southeast-3 or us-gov-west-1. Also enforced by nginx. */
 export const SSO_REGION_RE = /^[a-z]{2}(-[a-z]+)+-[0-9]{1,2}$/;
 
-const CLIENT_NAME = 'aws-network-visualizer';
+const CLIENT_NAME = 'network-visualizer-for-aws';
 const DEVICE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code';
 const MAX_PAGES = 20;
 

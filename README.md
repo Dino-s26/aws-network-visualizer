@@ -2,7 +2,7 @@
 
 [![Status](https://img.shields.io/badge/Status-Early_development-orange?style=for-the-badge)](#roadmap)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=for-the-badge)](LICENSE)
-[![CI](https://img.shields.io/github/actions/workflow/status/Dino-s26/aws-network-visualizer/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Dino-s26/aws-network-visualizer/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/Dino-s26/network-visualizer-for-aws/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Dino-s26/network-visualizer-for-aws/actions/workflows/ci.yml)
 
 Interactive AWS network topology viewer: discover your VPC, Transit Gateway, VPN and (optionally) Direct Connect layout, see resilience gaps, and (planned) trace whether traffic can flow from A to B.
 
@@ -21,8 +21,8 @@ This project is not affiliated with or endorsed by Amazon Web Services (AWS).
 
 ## Quick start (Docker)
 ```
-docker build -f docker/Dockerfile -t aws-network-visualizer .
-docker run --rm -p 127.0.0.1:8080:8080 aws-network-visualizer
+docker build -f docker/Dockerfile -t network-visualizer-for-aws .
+docker run --rm -p 127.0.0.1:8080:8080 network-visualizer-for-aws
 ```
 Open http://localhost:8080 and choose **Use demo data** or **Connect AWS**. The image is about 26 MB to download (about 93 MB unpacked), runs as a non-root user, and needs no configuration. Port 8080 is bound to localhost only.
 
@@ -32,12 +32,12 @@ docker compose up --build
 ```
 To change settings with Compose, copy `.env.example` to `.env` and uncomment what you need; Compose passes it to the container. The file is optional and ignored by git and the Docker build. This needs Docker Compose 2.24 or later.
 
-> **About image tags:** no prebuilt image is published. `aws-network-visualizer` (or `:dev`) is simply what you built last, not a version. To reproduce a result, check out a [release](https://github.com/Dino-s26/aws-network-visualizer/releases) tag or a known commit before you build.
+> **About image tags:** no prebuilt image is published. `network-visualizer-for-aws` (or `:dev`) is simply what you built last, not a version. To reproduce a result, check out a [release](https://github.com/Dino-s26/network-visualizer-for-aws/releases) tag or a known commit before you build.
 
 Hardened run (read-only filesystem, no extra privileges):
 ```
 docker run --rm --read-only --tmpfs /tmp --cap-drop ALL \
-  --security-opt no-new-privileges:true -p 127.0.0.1:8080:8080 aws-network-visualizer
+  --security-opt no-new-privileges:true -p 127.0.0.1:8080:8080 network-visualizer-for-aws
 ```
 
 ## Screenshots
