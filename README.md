@@ -11,7 +11,15 @@ This project is not affiliated with or endorsed by Amazon Web Services (AWS).
 > **Status: early development, not for production use yet.**
 > Features, interfaces and the Docker image may change without notice. Releases so far are early `v0.0.1-dev.N` pre-releases. Forked from [aws-samples/sample-network-resilience-agent](https://github.com/aws-samples/sample-network-resilience-agent).
 >
-> **Works today:** demo scenarios, a live read-only view of your account, sign-in with temporary CLI credentials or IAM Identity Center, a region picker (scans only the regions you choose, the sign-in region by default), the Direct Connect switch, an error banner that groups failures by cause, resizable boxes and collapsible long labels.
+> **Works today:**
+>
+> - Demo scenarios
+> - A live read-only view of your account
+> - Sign-in with temporary CLI credentials or IAM Identity Center
+> - A region picker (scans only the regions you choose, the sign-in region by default)
+> - The Direct Connect switch
+> - An error banner that groups failures by cause
+> - Resizable boxes and collapsible long labels
 >
 > **Planned, not built yet:** the VPC topology map, security-posture checks and reachability tracing (see the [roadmap](#roadmap)).
 >
