@@ -15,7 +15,7 @@ Interactive AWS network topology viewer: discover your VPC, Transit Gateway, VPN
 >
 > **Before you try it on a real account:** use short-lived, read-only credentials and read the [Security model](#security-model).
 
-![Animated demo: the network map with moving traffic lines, a zoom in, and a Transit Gateway route table opening](docs/images/demo.gif)
+![Animated demo: the sign-in screen, then the demo network map, a Transit Gateway route table, a simulated site failure and the recommendation view](docs/images/demo.gif)
 
 ## Quick start (Docker)
 ```
