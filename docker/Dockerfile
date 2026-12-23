@@ -21,9 +21,15 @@ COPY app/ ./
 COPY docker/strip-csp-meta.mjs /tmp/strip-csp-meta.mjs
 RUN node /tmp/strip-csp-meta.mjs index.html
 RUN npm run build
+# Licence texts of the packages that end up in the bundle (tailwindcss: its base styles do)
+COPY docker/third-party-licenses.mjs /tmp/third-party-licenses.mjs
+RUN node /tmp/third-party-licenses.mjs . /tmp/THIRD_PARTY_LICENSES.txt tailwindcss
 
 FROM nginxinc/nginx-unprivileged:stable-alpine
 COPY --from=build /app/dist /usr/share/nginx/html
+# Licences and notices. Outside the web root, so nginx does not serve them.
+COPY LICENSE NOTICE /usr/share/licenses/network-visualizer-for-aws/
+COPY --from=build /tmp/THIRD_PARTY_LICENSES.txt /usr/share/licenses/network-visualizer-for-aws/
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/headers.conf /etc/nginx/nwv/headers.conf
 COPY docker/sso-proxy.conf /etc/nginx/nwv/sso-proxy.conf

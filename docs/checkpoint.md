@@ -6,6 +6,17 @@ Last updated: 2026-12-23
 
 ---
 
+# Checkpoint 48 (2026-12-23) - License files ship in the Docker image
+
+## What changed
+- `NOTICE` no longer says a copy of the upstream sample is kept in `references/`; that folder is git-ignored and not part of the repo.
+- The image holds `LICENSE`, `NOTICE` and `THIRD_PARTY_LICENSES.txt` in `/usr/share/licenses/network-visualizer-for-aws/`. They are not served by nginx.
+- `docker/third-party-licenses.mjs` builds the third-party file in the build stage from `package-lock.json` (all non-dev packages plus `tailwindcss`), including NOTICE files and the two OFL-1.1 fonts. No new dependency.
+- Not covered: the small loader code Vite adds to the bundle, and the base image's own packages.
+- Still open: AWS logo terms. Tests and build were not run locally; CI on the pull request runs them.
+
+---
+
 # Checkpoint 47 (2026-12-23) - Links and image names follow the renamed repo
 
 ## What changed
