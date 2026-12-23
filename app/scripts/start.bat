@@ -5,7 +5,7 @@ REM Usage: start.bat [port]
 set PORT=%1
 if "%PORT%"=="" set PORT=3000
 
-echo Starting DX Visualizer on http://localhost:%PORT%
+echo Starting Network Visualizer for AWS on http://localhost:%PORT%
 echo Press Ctrl+C to stop.
 echo.
 

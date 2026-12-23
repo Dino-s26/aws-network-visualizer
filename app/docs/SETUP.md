@@ -1,4 +1,4 @@
-# AWS Network Visualizer - Setup Guide
+# Network Visualizer for AWS - Setup Guide
 
 ---
 
@@ -533,7 +533,7 @@ These are the variables for a source build (see [`.env.example`](../.env.example
 | `VITE_DEFAULT_REGION` | `us-east-1` | Region for demo mode and as fallback |
 | `VITE_MAX_TOOL_ROUNDS` | `5` | Max tool-use rounds per chat turn |
 | `VITE_DEFAULT_SCENARIO` | `noResiliency` | Default mock scenario |
-| `VITE_APP_TITLE` | `AWS Network Visualizer` | App title in the top bar |
+| `VITE_APP_TITLE` | `Network Visualizer for AWS` | App title in the top bar |
 | `VITE_SSO_BACKEND_URL` | _(unset)_ | SSO backend URL (from CloudFormation stack output, or `http://localhost:3001` for dev) |
 | `VITE_BEDROCK_GUARDRAIL_ID` | _(unset — local dev only)_ | Bedrock Guardrail identifier (content filtering and prompt attack detection). **Required in production** — see [Section 8.1](#81-bedrock-guardrails) |
 | `VITE_BEDROCK_GUARDRAIL_VERSION` | `DRAFT` | Bedrock Guardrail version (`1`, `2`, ... or `DRAFT`). Pin a numbered version in production rather than `DRAFT` |

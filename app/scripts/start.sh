@@ -5,7 +5,7 @@
 PORT="${1:-3000}"
 DIR="$(cd "$(dirname "$0")" && pwd)"
 
-echo "Starting DX Visualizer on http://localhost:$PORT"
+echo "Starting Network Visualizer for AWS on http://localhost:$PORT"
 echo "Press Ctrl+C to stop."
 echo ""
 

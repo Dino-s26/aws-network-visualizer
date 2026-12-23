@@ -6,6 +6,16 @@ Last updated: 2026-12-23
 
 ---
 
+# Checkpoint 46 (2026-12-23) - Product name is now "Network Visualizer for AWS"
+
+## What changed
+- Every place that shows the product name (top bar default, page title, welcome tour, report footer, README, SETUP.md, NOTICE title, env examples, helper scripts, skill docs) now says "Network Visualizer for AWS", so "AWS" describes what the tool works with and is not the first word of the name.
+- README: added that the project is not affiliated with or endorsed by AWS.
+- Not changed yet: repo name, repo URLs, badge links, image and container names. These follow after the repo is renamed in GitHub.
+- Later, separate PRs: NOTICE references/ line, license files in the image, AWS logo terms.
+
+---
+
 # Checkpoint 45 (2026-12-23) - App name in the welcome tour and report footer
 
 ## What changed

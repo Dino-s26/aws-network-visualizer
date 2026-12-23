@@ -46,7 +46,7 @@
 
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
-  Security response headers policy for the Network Resilience Agent SPA —
+  Security response headers policy for the Network Visualizer for AWS SPA —
   clickjacking, HSTS, MIME-sniffing, and referrer protections.
 
 Resources:
@@ -55,7 +55,7 @@ Resources:
     Properties:
       ResponseHeadersPolicyConfig:
         Name: !Sub ${AWS::StackName}-spa-security-headers
-        Comment: Security headers for the Network Resilience Agent SPA
+        Comment: Security headers for the Network Visualizer for AWS SPA
         SecurityHeadersConfig:
           # Clickjacking defence. frame-ancestors is the modern control and is the
           # reason this file exists — it cannot be delivered from the SPA's meta CSP.
