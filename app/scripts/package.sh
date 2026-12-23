@@ -29,8 +29,8 @@ cp .env.example "$STAGE_DIR/" 2>/dev/null || true
 
 # Create a simple README for the zip
 cat > "$STAGE_DIR/README.txt" << 'EOF'
-AWS Direct Connect Topology Visualizer
-=======================================
+Network Visualizer for AWS
+==========================
 
 Quick Start:
   macOS/Linux:  ./start.sh

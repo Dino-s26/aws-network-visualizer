@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the AWS Network Visualizer image, and optionally run it, with Docker, Podman or
+# Build the Network Visualizer for AWS image, and optionally run it, with Docker, Podman or
 # nerdctl. Paths are resolved from this file's location, so it works from any directory.
 #
 #   docker/build-image.sh                 run the unit tests in a container, then build the image

@@ -1,10 +1,12 @@
-# AWS Network Visualizer
+# Network Visualizer for AWS
 
 [![Status](https://img.shields.io/badge/Status-Early_development-orange?style=for-the-badge)](#roadmap)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=for-the-badge)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/Dino-s26/aws-network-visualizer/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Dino-s26/aws-network-visualizer/actions/workflows/ci.yml)
 
 Interactive AWS network topology viewer: discover your VPC, Transit Gateway, VPN and (optionally) Direct Connect layout, see resilience gaps, and (planned) trace whether traffic can flow from A to B.
+
+This project is not affiliated with or endorsed by Amazon Web Services (AWS).
 
 > **Status: early development, not for production use yet.**
 > Features, interfaces and the Docker image may change without notice. Releases so far are early `v0.0.1-dev.N` pre-releases. Forked from [aws-samples/sample-network-resilience-agent](https://github.com/aws-samples/sample-network-resilience-agent).
@@ -75,7 +77,7 @@ Other options: `--tag NAME:TAG`, `--no-cache`, `--platform linux/amd64`. A secon
 | `BEDROCK_GUARDRAIL_ID`, `BEDROCK_GUARDRAIL_VERSION` | empty, `DRAFT` | Bedrock Guardrail (recommended when chat is on) |
 | `DEFAULT_REGION` | `us-east-1` | Region used for demo mode and as fallback |
 | `DEFAULT_SCENARIO` | `noResiliency` | Demo scenario: `noResiliency`, `devTest`, `high`, `maximum`, `crossAccount` |
-| `APP_TITLE` | `AWS Network Visualizer` | Title in the top bar |
+| `APP_TITLE` | `Network Visualizer for AWS` | Title in the top bar |
 | `SSO_BACKEND_URL` | empty | Not needed: the SSO tab signs in through the container's own `/aws-sso/` pass-through. Set only to use upstream's external SSO helper instead (see `app/docs/SETUP.md`) |
 | `MAX_TOOL_ROUNDS` | `5` | Max chat tool-use rounds per turn |
 | `CSP_CONNECT_EXTRA` | empty | Extra allowed origins for browser requests, space separated |

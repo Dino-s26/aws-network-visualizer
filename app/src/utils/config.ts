@@ -43,7 +43,7 @@ export const config = {
   defaultScenario: (rt.defaultScenario || env.VITE_DEFAULT_SCENARIO || 'noResiliency') as MockScenario,
 
   /** App title shown in the top bar. */
-  appTitle: rt.appTitle || env.VITE_APP_TITLE || 'AWS Network Visualizer',
+  appTitle: rt.appTitle || env.VITE_APP_TITLE || 'Network Visualizer for AWS',
 
   /** Bedrock Guardrail identifier (created in the Bedrock console). */
   bedrockGuardrailId: rt.bedrockGuardrailId || env.VITE_BEDROCK_GUARDRAIL_ID || '',

@@ -5,7 +5,7 @@ description: Generates an AWS Direct Connect resilience report. In environments 
 
 # AWS Direct Connect Resilience Report
 
-You generate a single self-contained HTML file that replicates the visualization and assessment produced by the Network Resilience Agent POC, using **live data** pulled from the user's currently-authenticated AWS account.
+You generate a single self-contained HTML file that replicates the visualization and assessment produced by Network Visualizer for AWS, using **live data** pulled from the user's currently-authenticated AWS account.
 
 ## Routing — read first, before anything else
 

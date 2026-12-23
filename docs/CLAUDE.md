@@ -1,4 +1,4 @@
-# CLAUDE.md - AWS Network Visualizer
+# CLAUDE.md - Network Visualizer for AWS
 
 Project memory for Claude (chat or Claude Code). History and detail live in `docs/checkpoint.md`; read its last few checkpoints first. If the two disagree, checkpoint.md is newer.
 

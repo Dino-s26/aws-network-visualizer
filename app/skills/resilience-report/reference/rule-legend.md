@@ -1,6 +1,6 @@
 # Best Practices Coverage
 
-How each rule in the Resilience Agent is evaluated: detected automatically via AWS API / CloudWatch, partially detected, or surfaced as guidance because AWS does not expose the underlying state.
+How each rule in Network Visualizer for AWS is evaluated: detected automatically via AWS API / CloudWatch, partially detected, or surfaced as guidance because AWS does not expose the underlying state.
 
 Legend:
 - **Detected** — rule pulls state from AWS (SDK or CloudWatch) and flags an issue based on what it finds.

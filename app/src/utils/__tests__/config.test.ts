@@ -44,7 +44,7 @@ describe('config defaults', () => {
     expect(c.defaultRegion).toBe('us-east-1');
     expect(c.maxToolRounds).toBe(5);
     expect(c.defaultScenario).toBe('noResiliency');
-    expect(c.appTitle).toBe('AWS Network Visualizer');
+    expect(c.appTitle).toBe('Network Visualizer for AWS');
     expect(c.bedrockGuardrailId).toBe('');
     expect(c.bedrockGuardrailVersion).toBe('DRAFT');
     expect(c.ssoBackendUrl).toBe('');
@@ -88,7 +88,7 @@ describe('config precedence', () => {
       },
     });
     expect(c.defaultRegion).toBe('eu-west-1');
-    expect(c.appTitle).toBe('AWS Network Visualizer');
+    expect(c.appTitle).toBe('Network Visualizer for AWS');
     expect(c.bedrockModelId).toBe('global.anthropic.claude-opus-5');
     expect(c.bedrockGuardrailVersion).toBe('DRAFT');
     expect(c.ssoBackendUrl).toBe('');
