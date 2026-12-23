@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build from the project root:
-#   docker build -f docker/Dockerfile -t aws-network-visualizer .     production image
+#   docker build -f docker/Dockerfile -t network-visualizer-for-aws .     production image
 #   docker build -f docker/Dockerfile --target test .                 run all unit tests in a container
 
 FROM node:22-alpine AS deps

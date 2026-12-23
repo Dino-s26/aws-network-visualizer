@@ -32,7 +32,7 @@ jobs:
         run: sh docker/build-image.sh --run
 
       - name: Image size
-        run: docker image ls aws-network-visualizer
+        run: docker image ls network-visualizer-for-aws
 
       - name: Stop container
         if: always()

@@ -6,6 +6,17 @@ Last updated: 2026-12-23
 
 ---
 
+# Checkpoint 47 (2026-12-23) - Links and image names follow the renamed repo
+
+## What changed
+- The GitHub repo is now `network-visualizer-for-aws`. README badge and links, SETUP.md clone steps, the image name in ci.yml, docker-compose.yml, Dockerfile and build-image.sh comments/defaults, the Docker tests and docs/CLAUDE.md use the new name.
+- The SSO client name in app/src/api/sso-direct.ts is renamed too. It is only the label sent when registering a sign-in client, which happens at every sign-in, so nothing stored depends on it.
+- A local image built earlier keeps its old name until removed; the next build uses the new one.
+- README "Works today" is now a bullet list with the same content.
+- Older entries below keep the old name. Tests and build were not run locally; CI on the pull request runs them.
+
+---
+
 # Checkpoint 46 (2026-12-23) - Product name is now "Network Visualizer for AWS"
 
 ## What changed

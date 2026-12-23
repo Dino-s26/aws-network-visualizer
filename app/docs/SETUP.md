@@ -19,15 +19,15 @@
 ### 2.1 Get the code
 
 ```bash
-git clone https://github.com/Dino-s26/aws-network-visualizer.git
-cd aws-network-visualizer
+git clone https://github.com/Dino-s26/network-visualizer-for-aws.git
+cd network-visualizer-for-aws
 ```
 
 To run it in Docker, build and start it, then open **http://localhost:8080**. See the [README](../../README.md) for Compose and the hardened run.
 
 ```bash
-docker build -f docker/Dockerfile -t aws-network-visualizer .
-docker run --rm -p 127.0.0.1:8080:8080 aws-network-visualizer
+docker build -f docker/Dockerfile -t network-visualizer-for-aws .
+docker run --rm -p 127.0.0.1:8080:8080 network-visualizer-for-aws
 ```
 
 The rest of this section runs it from source.
