@@ -2,7 +2,36 @@
 
 Newest entry first. To add one: insert it directly under this note, above the current newest entry, number it one higher, and end it with a line containing only `---`. The baseline (checkpoints 1-3: goal, rules, layout) is at the bottom.
 
-Last updated: 2026-12-18
+Last updated: 2026-12-23
+
+---
+
+# Checkpoint 44 (2026-12-23) - README demo GIF
+
+## What changed
+- docs/images/demo.gif: about 45 seconds, 860x538, 3.9 MB, with a mouse pointer that moves and types like a person (drawn only in the recording). Sign-in screen (AWS CLI tab with region search, SSO tab with an example URL, nothing submitted), then demo data: the High Resiliency map, zoom, Transit Gateway route box, a failed Direct Connect location, and the recommendation view. No real sign-in and no real account data.
+- README: the GIF is at the top; the still topology picture moved down to Screenshots.
+- The Docker image does not change: .dockerignore already leaves out docs/.
+- Recorded in the workspace with a headless browser and ffmpeg; no tool or script was added to the repo.
+
+---
+
+# Checkpoint 43 (2026-12-23) - Docs brought up to date with the app
+
+## What changed
+- README: releases exist now (`v0.0.1-dev.N` pre-releases, no prebuilt image); sign-in listed under "Works today".
+- SETUP.md: app name, Docker and git clone instead of the zip, AWS CLI tab name, region scope, spoke account field, build-time variable table, broken `backend/` and README links.
+- VISUALIZATION.md: region scope section, Cloud WAN, VPC peers and TGW route resilience boxes, prefix chip.
+- app/.env.example: scan scope variables and the current app title. CLAUDE.md status list, old `dx-visualizer/` paths, one name in RECOMMENDATION-COVERAGE.md.
+- Docs only, no code. Checked against the source, not clicked through in a browser.
+
+---
+
+# Checkpoint 42 (2026-12-23) - CI badge matches the other README badges
+
+## What changed
+- README: the CI badge now comes from shields.io with style=for-the-badge, so it is the same height as Status and License. It was GitHub's own badge, which is smaller and cannot be resized. It still links to the CI workflow page.
+- Not verified: the badge image was not loaded from the build workspace (img.shields.io is not reachable there).
 
 ---
 

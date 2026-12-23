@@ -1,6 +1,6 @@
 # Recommendation Engine
 
-Full reference for the two rule sets the Resilience Agent runs against a discovered topology, and how each rule is evaluated.
+Full reference for the two rule sets the app runs against a discovered topology, and how each rule is evaluated.
 
 The recommendation system has **two independent categories**:
 

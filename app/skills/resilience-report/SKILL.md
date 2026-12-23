@@ -129,7 +129,7 @@ Produce one file: `dx-resilience-report-<ACCOUNT-ID>-<YYYY-MM-DD>.html`. Save it
 
 **Diagram requirements** (`{{MERMAID_BLOCK}}`):
 
-The diagram must mirror the four-zone, left-to-right swim-lane layout used by the React Flow visualizer (`dx-visualizer/src/engine/layout-engine.ts`). Do **not** make AWS regions top-level subgraphs — they live *inside* the AWS Cloud zone.
+The diagram must mirror the four-zone, left-to-right swim-lane layout used by the React Flow visualizer (`app/src/engine/layout-engine.ts`). Do **not** make AWS regions top-level subgraphs — they live *inside* the AWS Cloud zone.
 
 - `flowchart LR`, with the `classDef` lines below.
 - **Three top-level zones, in this exact left-to-right order, each a `subgraph`:**
@@ -273,7 +273,7 @@ Generate an AWS Direct Connect resilience report for the user's
 currently-authenticated AWS account by following the skill specification on
 disk:
 
-  dx-visualizer/skills/resilience-report/SKILL.md
+  app/skills/resilience-report/SKILL.md
 
 Read SKILL.md first (skip the "Routing" section — it is for the host, not for
 you; you are on Path A). Then load the reference files in the same folder as

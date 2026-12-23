@@ -25,6 +25,7 @@ Detailed documentation for the network diagram visualization, layout engine, int
 8. [Failure Simulation](#8-failure-simulation)
 9. [Dark / Light Theme](#9-dark--light-theme)
 10. [AWS Tag Filters](#10-aws-tag-filters)
+11. [Region Scope](#11-region-scope)
 
 ## 1. Network Components Visualized
 
@@ -75,7 +76,7 @@ Every node displays an icon, a friendly name, a subtitle, a resource ID, and key
 | **Customer Link** | Customer Gateway ↔ Customer Gateway, or Partner / Customer Device ↔ Partner / Customer Device | (no label, same as the physical link) — **user-drawn**; not auto-rendered. Joins two customer-owned devices of the *same* kind. Routes bottom→top between them, and is point-to-point like a peering (hovering highlights the pair, not both devices' full end-to-end paths). Because the cable is bidirectional, it hangs off the end-to-end path rather than extending it: clicking or hovering **any** node on either device's path covers the link and lights up the device at the far end, but stops there rather than pulling that device's own path in |
 | **DX Connection** | Partner / Customer Device → AWS Device | Connection name, connection ID, bandwidth, connection state |
 | **VIF** | AWS Device → DX Gateway or VGW | VIF type (Private/Transit/Public), VLAN ID, VIF ID, VIF state*, BGP status* |
-| **DX GW Association** | DX Gateway → TGW or VGW | Allowed prefix CIDRs, association state* |
+| **DX GW Association** | DX Gateway → TGW or VGW | Allowed prefix CIDRs (2 or more fold into an **N prefixes** chip), association state* |
 | **VPN Tunnel** | VPN Connection → TGW or VGW | VPN name, per-tunnel UP/DOWN status* |
 | **Cloud WAN Peering** | Core Network → TGW | Segment name |
 | **TGW Peering** | TGW → TGW (cross-region) | Peering name |
@@ -120,16 +121,19 @@ The expanded zone shows each section as its own inline table with resource IDs, 
 
 ### 1.7 Route Table Panels
 
-**Transit Gateway** and **VPC** nodes, and **VIF edges**, each expose an inline route viewer. Panels are draggable and scrollable, and track their anchor as the canvas pans and zooms.
+**Transit Gateway**, **VPC** and **Cloud WAN Core Network** nodes, and **VIF edges**, each expose an inline route viewer. Panels are draggable and scrollable, and track their anchor as the canvas pans and zooms.
 
 | Panel | Trigger | Source API | Contents |
 |---|---|---|---|
-| **TGW route table** | Click a Transit Gateway node | `DescribeTransitGatewayRouteTables` + `SearchTransitGatewayRoutes` | Route table name, default-association flag, and per-route destination CIDR, attachment target, type (static / propagated), state |
+| **TGW route table** | Click the **Routes ▾** toggle on a Transit Gateway node | `DescribeTransitGatewayRouteTables` + `SearchTransitGatewayRoutes` | Route table name, default-association flag, and per-route destination CIDR, attachment target, type (static / propagated), state |
 | **VPC route table** | Click the **Routes ▾** toggle on a VPC node (only shown when the VPC has route tables) | `DescribeRouteTables` | Route table ID, main-table flag, associated subnet IDs, and per-route destination (CIDR / IPv6 / prefix list), target (IGW, NAT GW, TGW, VPC peering, ENI, etc.), origin (static / propagated), state |
+| **Cloud WAN routes** | Click the **Routes ▾** toggle on a Core Network node (only shown when routes were found) | `GetNetworkRoutes` | One tab per segment; routes grouped by edge location with destination CIDR, target type (VPC, VPN, TGW, Connect), static / propagated, and state |
+| **VPC peers** | Click **Peers (N)** on a VPC node with 2 or more peerings | `DescribeVpcPeeringConnections` | The VPC's peering connections |
+| **TGW route resilience** | Click **Route resilience** on a Transit Gateway node (live mode, 2 or more Direct Connect transit VIFs reach it) | none — reuses the VIF BGP route data | The §6.6 matrix, graded across every transit VIF that reaches this Transit Gateway |
 | **VIF BGP routes** | Click the **Routes ▾** toggle on a VIF edge label (shown in live mode, which is what fetches the routes) | `ListVirtualInterfaceRoutes` | Accepted / Advertised tabs with counts, then a filter box and the same columns the DX console shows: **prefix**, **route age** (from `routeInstalledAt`), **address family**, **AS path** (chips joined by →, AS_SET members in braces), and **communities**. Documented DX community tags are decoded inline (e.g. `7224:7300 High return-path preference`); unrecognized values render raw. Sort toggles between prefix and age (oldest first). An IPv4/IPv6 filter appears only when both families are present. The filter box doubles as an **IP lookup** — see below |
 | **DXGW route diff** | Click **Route diff** on a Direct Connect Gateway node (live mode, gateway has ≥2 VIFs; its `⚠ N` count is already on the button) | none — reuses the `ListVirtualInterfaceRoutes` data above | A **check-mark matrix** with one column per VIF and one row per prefix, marking exact / covering / partial / absent. The tab bar (**ALL** + one per VIF) is multi-select: one tab narrows the rows, two or more narrow the comparison itself and highlight those VIFs' edges on the canvas. See §6.6 |
 
-Blackhole routes are highlighted in red in the TGW and VPC panels. The VPC panel requires `ec2:DescribeRouteTables`; the VIF BGP and DXGW route-diff panels require `directconnect:ListVirtualInterfaceRoutes` (both granted in the `DxVisualizerCore` IAM statement).
+Blackhole routes are highlighted in red in the TGW, VPC and Cloud WAN panels. The VPC panel requires `ec2:DescribeRouteTables`; the VIF BGP and DXGW route-diff panels require `directconnect:ListVirtualInterfaceRoutes` (both granted in the `DxVisualizerCore` IAM statement).
 
 Because a VIF is an **edge**, not a node, `VifRoutePanel` cannot resolve its position via `getNode()` and a parent-chain walk the way `TgwRoutePanel` does — `CustomEdge` passes down the flow-space coordinates of its own label instead, and the panel applies the viewport transform. On an aggregated multi-VIF edge, expanding **Show all VIFs** gives each member VIF its own **Routes** button, since the aggregate edge's `vifId` is synthetic.
 
@@ -361,3 +365,13 @@ Each selected key appears as a removable chip. **Clear all** restores the unfilt
 Filtering changes the canvas only: the Resilience Status, chat context, route details and exported assessment still use the full topology. A snapshot contains the full topology plus the selected filters, so its recipient can clear the filters. Sanitized snapshots replace filter values with the same pseudonyms used for resource tags. Refresh preserves the selection; switching accounts or demo scenarios, signing out, or exiting an imported snapshot clears it. Signing out while an imported snapshot is pinned preserves its filters with the imported view.
 
 The demo VPCs include **Environment** and **Application** tags. For example, select **Environment = production** to try a filtered view without AWS credentials.
+
+## 11. Region Scope
+
+A live AWS connection scans only the picked regions, by default the sign-in region. The **region chip** in the top bar (for example `Region: ap-southeast-3`, `Regions: 2` or `Regions: all`) opens **Regions to scan**:
+
+- **Selected regions**: removable tags, plus a search box to add more.
+- **All regions**: sweeps every enabled region (needs `ec2:DescribeRegions`).
+- **Apply and rescan**: saves the choice in the browser and reloads the topology.
+
+If a Direct Connect gateway or Cloud WAN links to a region outside the list, the chip shows how many were not scanned (for example `+1 not scanned`). When the only errors are regions blocked by an organization policy (SCP or RCP), a calm "Skipped" note appears instead of the incomplete-data warning, and **Details** lists them. `SCAN_SCOPE`, `SCAN_REGIONS` and `SCAN_SCOPE_LOCKED` set the deployment default (see the [README](../../README.md)). The chip is hidden in demo mode.

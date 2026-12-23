@@ -2,20 +2,20 @@
 
 [![Status](https://img.shields.io/badge/Status-Early_development-orange?style=for-the-badge)](#roadmap)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=for-the-badge)](LICENSE)
-[![CI](https://github.com/Dino-s26/aws-network-visualizer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Dino-s26/aws-network-visualizer/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/Dino-s26/aws-network-visualizer/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Dino-s26/aws-network-visualizer/actions/workflows/ci.yml)
 
 Interactive AWS network topology viewer: discover your VPC, Transit Gateway, VPN and (optionally) Direct Connect layout, see resilience gaps, and (planned) trace whether traffic can flow from A to B.
 
 > **Status: early development, not for production use yet.**
-> Features, interfaces and the Docker image may change without notice, and there are no versioned releases yet. Forked from [aws-samples/sample-network-resilience-agent](https://github.com/aws-samples/sample-network-resilience-agent).
+> Features, interfaces and the Docker image may change without notice. Releases so far are early `v0.0.1-dev.N` pre-releases. Forked from [aws-samples/sample-network-resilience-agent](https://github.com/aws-samples/sample-network-resilience-agent).
 >
-> **Works today:** demo scenarios, a live read-only view of your account, a region picker (scans only the regions you choose, the sign-in region by default), the Direct Connect switch, an error banner that groups failures by cause, resizable boxes and collapsible long labels.
+> **Works today:** demo scenarios, a live read-only view of your account, sign-in with temporary CLI credentials or IAM Identity Center, a region picker (scans only the regions you choose, the sign-in region by default), the Direct Connect switch, an error banner that groups failures by cause, resizable boxes and collapsible long labels.
 >
 > **Planned, not built yet:** the VPC topology map, security-posture checks and reachability tracing (see the [roadmap](#roadmap)).
 >
 > **Before you try it on a real account:** use short-lived, read-only credentials and read the [Security model](#security-model).
 
-![Demo topology with the Resilience Status panel open](docs/images/topology.png)
+![Animated demo: the sign-in screen, then the demo network map, a Transit Gateway route table, a simulated site failure and the recommendation view](docs/images/demo.gif)
 
 ## Quick start (Docker)
 ```
@@ -30,7 +30,7 @@ docker compose up --build
 ```
 To change settings with Compose, copy `.env.example` to `.env` and uncomment what you need; Compose passes it to the container. The file is optional and ignored by git and the Docker build. This needs Docker Compose 2.24 or later.
 
-> **About image tags:** there are no releases yet. `aws-network-visualizer` (or `:dev`) is simply what you built last, not a version. Build from a known commit if you need to reproduce a result.
+> **About image tags:** no prebuilt image is published. `aws-network-visualizer` (or `:dev`) is simply what you built last, not a version. To reproduce a result, check out a [release](https://github.com/Dino-s26/aws-network-visualizer/releases) tag or a known commit before you build.
 
 Hardened run (read-only filesystem, no extra privileges):
 ```
@@ -44,6 +44,10 @@ All screenshots use the built-in demo data (High Resiliency scenario), not a rea
 | Start screen | Connect to AWS |
 |---|---|
 | ![Start screen with Connect AWS, Import snapshot and Use demo data](docs/images/start.png) | ![Connect to AWS dialog with the AWS CLI and SSO tabs](docs/images/connect.png) |
+
+Demo topology with the Resilience Status panel open:
+
+![Demo topology with the Resilience Status panel open](docs/images/topology.png)
 
 Transit Gateway route table opened on the canvas:
 
@@ -124,7 +128,7 @@ Item 1 is done, item 2 is started, the rest is planned and may change.
 ## Project layout
 ```
 app/                web application (React, TypeScript, Vite)
-app/docs/           setup guide, IAM policy, CloudFront headers policy
+app/docs/           setup, visual and rule guides, IAM and CloudFront policies
 docker/             Dockerfile, nginx config, runtime config script, build-image.sh
 docker-compose.yml  compose equivalent of the run command
 docs/               checkpoint log, project notes (CLAUDE.md) and README screenshots (images/)
