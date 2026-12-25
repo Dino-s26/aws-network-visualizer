@@ -6,8 +6,10 @@ export interface Point {
   y: number;
 }
 
-/** Gap between the bottom of the card and the panel, in canvas units. */
+/** Gap between the bottom of the card and a panel below it, in canvas units. */
 const PANEL_GAP = 4;
+/** Gap between the right edge of the card and a panel beside it, in canvas units. */
+const SIDE_GAP = 12;
 
 /**
  * Turn a pointer drag (screen pixels) into an offset in canvas units, so the
@@ -18,15 +20,19 @@ export function dragToCanvasOffset(start: Point, dxPx: number, dyPx: number, zoo
 }
 
 /**
- * Position for a floating panel pinned under the right edge of a node.
+ * Position for a floating panel pinned to a node: under its right edge
+ * ('below', the default) or beside it with tops aligned ('right').
  *
  * The panel is portalled to document.body with `position: fixed`, so it needs
  * window coordinates. flowToScreenPosition includes the canvas's own place on
  * the page (below the top bar, beside any split pane) and the zoom, so the
  * panel stays on its card while zooming. The drag offset is kept in canvas
  * units for the same reason.
+ *
+ * baseWidth is the panel's unscaled width. Only 'below' needs it, to line up
+ * the right edges.
  */
-export function useAnchoredPanel(nodeId: string, baseWidth: number) {
+export function useAnchoredPanel(nodeId: string, baseWidth: number, placement: 'below' | 'right' = 'below') {
   const { getNode, flowToScreenPosition } = useReactFlow();
   // Subscribing re-renders the panel on every pan and zoom.
   const viewport = useViewport();
@@ -71,10 +77,10 @@ export function useAnchoredPanel(nodeId: string, baseWidth: number) {
     }
     const nodeWidth = node.measured?.width ?? node.width ?? 160;
     const nodeHeight = node.measured?.height ?? node.height ?? 60;
-    const screen = flowToScreenPosition({
-      x: absX + nodeWidth - baseWidth + offset.x,
-      y: absY + nodeHeight + PANEL_GAP + offset.y,
-    });
+    const anchor = placement === 'right'
+      ? { x: absX + nodeWidth + SIDE_GAP, y: absY }
+      : { x: absX + nodeWidth - baseWidth, y: absY + nodeHeight + PANEL_GAP };
+    const screen = flowToScreenPosition({ x: anchor.x + offset.x, y: anchor.y + offset.y });
     position = { left: screen.x, top: screen.y };
   }
 
