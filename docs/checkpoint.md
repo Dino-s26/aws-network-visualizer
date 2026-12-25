@@ -2,7 +2,16 @@
 
 Newest entry first. To add one: insert it directly under this note, above the current newest entry, number it one higher, and end it with a line containing only `---`. The baseline (checkpoints 1-3: goal, rules, layout) is at the bottom.
 
-Last updated: 2026-12-23
+Last updated: 2026-12-25
+
+---
+
+# Checkpoint 50 (2026-12-25) - README screenshots and demo GIF retaken
+
+## What changed
+- docs/images/: the four screenshots and demo.gif now show the name "Network Visualizer for AWS" and the plain cloud icon.
+- demo.gif: about 54 seconds, 860x538, 3.5 MB. Same walkthrough as before, using demo data only; nothing is submitted on the sign-in screen.
+- Captured from the dev server with a headless browser and ffmpeg in a temporary folder; no tool or script was added to the repo.
 
 ---
 
