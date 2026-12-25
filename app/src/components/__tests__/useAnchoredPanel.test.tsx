@@ -22,8 +22,8 @@ vi.mock('@xyflow/react', () => ({
   }),
 }));
 
-function Probe() {
-  const { position, onDragStart } = useAnchoredPanel('child', 360);
+function Probe({ placement }: { placement?: 'below' | 'right' }) {
+  const { position, onDragStart } = useAnchoredPanel('child', 360, placement);
   if (!position) return null;
   return (
     <div data-testid="panel" style={{ left: position.left, top: position.top }} onPointerDown={onDragStart} />
@@ -53,6 +53,19 @@ describe('useAnchoredPanel', () => {
     render(<Probe />);
     // Card spans x 120..520, bottom at y 230; panel is 360 wide, 4 below.
     expect(pos()).toEqual({ left: 160 + CANVAS.left, top: 234 + CANVAS.top });
+  });
+
+  it('puts a right panel beside the card, tops aligned, through zoom and drag', () => {
+    const { rerender } = render(<Probe placement="right" />);
+    // Card spans x 120..520, top at y 130; 12 to the right.
+    expect(pos()).toEqual({ left: 532 + CANVAS.left, top: 130 + CANVAS.top });
+
+    at(2);
+    rerender(<Probe placement="right" />);
+    fireEvent.pointerDown(screen.getByTestId('panel'), { clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(window, { clientX: 100, clientY: 40 });
+    fireEvent.pointerUp(window);
+    expect(pos()).toEqual({ left: (532 + 50) * 2 + CANVAS.left, top: (130 + 20) * 2 + CANVAS.top });
   });
 
   it('keeps a dragged panel on the card when zooming', () => {

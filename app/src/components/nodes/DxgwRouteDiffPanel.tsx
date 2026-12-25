@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useRef, useState, useEffect } from 'react';
+import { useCallback, useMemo, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { useReactFlow, useViewport } from '@xyflow/react';
+import { useAnchoredPanel } from './useAnchoredPanel';
 import type { DxgwRouteDiff, DiffRow, DiffVif } from '../../engine/vif-route-diff';
 import { computeDxgwRouteDiff } from '../../engine/vif-route-diff';
 import { useTopologyStore } from '../../store/topology-store';
@@ -110,8 +110,9 @@ export function DxgwRouteDiffPanel({ diff, gatewayName, onClose, nodeId, dxGatew
   const theme = useTopologyStore((s) => s.theme);
   const r = useRedact();
   const light = theme === 'light';
-  const { getNode } = useReactFlow();
-  const viewport = useViewport();
+  // Beside the gateway, not under it: the DXGW sits mid-graph, so a panel this
+  // wide underneath would cover it and the VIF edges entering it from the left.
+  const { position, zoom, onDragStart } = useAnchoredPanel(nodeId, 0, 'right');
   const topologyData = useTopologyStore((s) => s.topologyData);
   const setRouteDiffPickedVifIds = useTopologyStore((s) => s.setRouteDiffPickedVifIds);
 
@@ -138,34 +139,9 @@ export function DxgwRouteDiffPanel({ diff, gatewayName, onClose, nodeId, dxGatew
   // Where the strip and the empty states say the prefixes live.
   const where = tgw ? 'reaching this Transit Gateway' : 'on this gateway';
 
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const dragRef = useRef<{ startX: number; startY: number; startOffX: number; startOffY: number } | null>(null);
-
   const stopProp = useCallback((e: React.SyntheticEvent) => {
     e.stopPropagation();
   }, []);
-
-  useEffect(() => {
-    const onMove = (e: PointerEvent) => {
-      if (!dragRef.current) return;
-      const dx = e.clientX - dragRef.current.startX;
-      const dy = e.clientY - dragRef.current.startY;
-      setOffset({ x: dragRef.current.startOffX + dx, y: dragRef.current.startOffY + dy });
-    };
-    const onUp = () => { dragRef.current = null; };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
-  }, []);
-
-  const onDragStart = useCallback((e: React.PointerEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-    dragRef.current = { startX: e.clientX, startY: e.clientY, startOffX: offset.x, startOffY: offset.y };
-  }, [offset]);
 
   // A pair is the smallest set that answers "if I lose one of these, does the
   // other cover me?", so one selected VIF is a row filter, not a comparison.
@@ -386,21 +362,7 @@ export function DxgwRouteDiffPanel({ diff, gatewayName, onClose, nodeId, dxGatew
     return m;
   }, [diff.rows]);
 
-  const node = getNode(nodeId);
-  if (!node) return null;
-
-  // Absolute flow position by walking the parent chain, as TgwRoutePanel does.
-  let absX = node.position.x;
-  let absY = node.position.y;
-  let current = node;
-  while (current.parentId) {
-    const parent = getNode(current.parentId);
-    if (!parent) break;
-    absX += parent.position.x;
-    absY += parent.position.y;
-    current = parent as typeof current;
-  }
-  const nodeWidth = node.measured?.width ?? node.width ?? 160;
+  if (!position) return null;
 
   const longestOf = (vals: string[]) => vals.reduce((m, v) => (v.length > m.length ? v : m), '');
   // Both columns are sized off the GATEWAY-WIDE row set, never off `visible`.
@@ -444,31 +406,12 @@ export function DxgwRouteDiffPanel({ diff, gatewayName, onClose, nodeId, dxGatew
   // Scale with zoom like the sibling panels, but capped so a wide matrix at high
   // zoom can't push columns off-screen.
   const z = Math.min(
-    viewport.zoom,
+    zoom,
     (window.innerWidth - MARGIN * 2) / baseWidth,
     (window.innerHeight - MARGIN * 2) / BASE_MAX_H,
   );
   const panelWidth = baseWidth * z;
   const panelMaxHeight = Math.min(window.innerHeight - MARGIN * 2, BASE_MAX_H_TALL * z);
-  // Beside the gateway, not under it. The sibling route panels right-align under
-  // their node, which works for TGW/VPC in the rightmost columns — but the DXGW
-  // sits mid-graph, so the same math drops the widest panel of the set straight
-  // over the gateway and the VIF edges entering it from the left. Those edges are
-  // exactly what this panel is about (and what it lights up on a pick), so it
-  // opens to the RIGHT of the node with tops aligned, keeping both visible.
-  // Flips to the left only when the right side genuinely can't hold it; the drag
-  // offset still applies either way, and clamping is the last resort.
-  const GAP = 12 * z;
-  const nodeRightX = (absX + nodeWidth) * z + viewport.x;
-  const nodeLeftX = absX * z + viewport.x;
-  const rightX = nodeRightX + GAP;
-  const fitsRight = rightX + panelWidth <= window.innerWidth - MARGIN;
-  const rawX = (fitsRight ? rightX : nodeLeftX - panelWidth - GAP) + offset.x;
-  const rawY = absY * z + viewport.y + offset.y;
-  const clampPos = (v: number, max: number) => Math.max(MARGIN, Math.min(v, max - MARGIN));
-  const screenX = clampPos(rawX, window.innerWidth - panelWidth);
-  const screenY = clampPos(rawY, window.innerHeight - panelMaxHeight);
-
   const prefixColW = prefixColBase * z;
   const indexColW = indexColBase * z;
   const cellW = CELL_W * z;
@@ -561,8 +504,8 @@ export function DxgwRouteDiffPanel({ diff, gatewayName, onClose, nodeId, dxGatew
     <div
       className="fixed tgw-route-scroll"
       style={{
-        top: screenY,
-        left: screenX,
+        top: position.top,
+        left: position.left,
         width: panelWidth,
         maxHeight: panelMaxHeight,
         overflow: 'hidden',

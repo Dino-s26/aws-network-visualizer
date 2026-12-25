@@ -6,6 +6,16 @@ Last updated: 2026-12-25
 
 ---
 
+# Checkpoint 51 (2026-12-25) - Route difference panel stays on its card
+
+## What changed
+- The route difference panel (Direct Connect gateway and Transit Gateway) uses `useAnchoredPanel` with a new `'right'` placement: beside the card, tops aligned. It stays there through zoom and pan, and a dragged offset scales with zoom.
+- Removed the panel's own drag and position code, including the flip to the left side and the clamp to the window edges. On a far-right card or at high zoom you may need to pan to see the whole panel.
+- Still open: the VIF route panel (same kind of change) and keeping the drag offset across a collapse.
+- Checked: lint, 1640 tests, production build. Not checked in a real browser.
+
+---
+
 # Checkpoint 50 (2026-12-25) - README screenshots and demo GIF retaken
 
 ## What changed
